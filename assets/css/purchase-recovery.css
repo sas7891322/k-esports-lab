@@ -1,0 +1,15 @@
+.recovery-shell{max-width:760px;margin:32px auto 64px;display:grid;gap:16px;padding-inline:16px}
+.recovery-card{padding:24px;min-width:0}
+.recovery-card h1{font-size:clamp(1.5rem,5vw,2rem);margin:10px 0}
+.recovery-card h2{font-size:1.25rem}
+.recovery-card p,.recovery-card li{line-height:1.65}
+.recovery-card form{display:grid;gap:12px;margin:20px 0}
+.recovery-card label{font-weight:600;display:block}
+.recovery-card input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+.recovery-card input[type=checkbox]{width:auto;flex-shrink:0}
+.recovery-card .recovery-proof{display:flex;align-items:flex-start;gap:10px;font-weight:400;line-height:1.55}
+.recovery-card .btn{white-space:normal;text-align:center;min-height:44px}
+.recovery-card .recovery-result{margin-top:16px;padding:16px;border:1px solid var(--gold,#e3b559);border-radius:12px;display:grid;gap:10px}
+.recovery-card [hidden],.recovery-shell [hidden]{display:none!important}
+.recovery-card hr{margin:24px 0;border:0;border-top:1px solid currentColor;opacity:.2}
+@media(max-width:480px){.recovery-shell{margin-top:16px}.recovery-card{padding:18px}.recovery-shell .btn{width:100%;box-sizing:border-box}}

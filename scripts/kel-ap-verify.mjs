@@ -18,4 +18,5 @@ function run(args,cwd){const r=spawnSync(process.execPath,args,{cwd,env:neutral,
 run(['--test',...readdirSync(resolve(ap,'tests')).filter(x=>x.endsWith('.test.mjs')).map(x=>'tests/'+x)],ap);
 run(['scripts/kel-ap-payment-rehearsal.mjs',root],root);
 run(['--test','scripts/kel-ap-preview-guard.test.mjs'],root);
+run(['scripts/kel-recovery-rehearsal.mjs'],root);
 console.log('KEL_AP_CANDIDATE_OFFLINE_VERIFICATION_PASS (no real payment or production database verification)');

@@ -240,3 +240,94 @@ export async function clearMatchReminders(matchId) {
   const q = sql();
   await q`DELETE FROM match_reminders WHERE match_id = ${matchId}`;
 }
+
+// Recovery is append-only and independent of the original payment data.
+// No payment state or client_token_hash is ever updated by these functions.
+const missingRecoveryTable = e => e?.code === "42P01";
+export async function issuePurchaseRecovery(g) {
+  const q = sql();
+  await q`
+    CREATE TABLE IF NOT EXISTS kel_purchase_recovery (
+      grant_id UUID PRIMARY KEY,
+      order_no TEXT NOT NULL,
+      trade_no TEXT NOT NULL,
+      match_id TEXT NOT NULL,
+      amount INTEGER NOT NULL CHECK (amount > 0),
+      support_ref TEXT NOT NULL,
+      code_hash TEXT NOT NULL UNIQUE CHECK (length(code_hash)=64),
+      access_hash TEXT UNIQUE CHECK (access_hash IS NULL OR length(access_hash)=64),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW()+INTERVAL '24 hours'),
+      redeemed_at TIMESTAMPTZ,
+      revoked_at TIMESTAMPTZ,
+      UNIQUE(order_no,support_ref)
+    )
+  `;
+  const rows = await q`
+    INSERT INTO kel_purchase_recovery
+      (grant_id,order_no,trade_no,match_id,amount,support_ref,code_hash)
+    SELECT ${g.grantId}::uuid,o.merchant_trade_no,o.ecpay_trade_no,o.match_id,o.amount,${g.reference},${g.codeHash}
+    FROM orders o JOIN matches m ON m.id=o.match_id
+    WHERE o.merchant_trade_no=${g.order} AND o.ecpay_trade_no=${g.trade}
+      AND o.match_id=${g.matchId} AND o.amount=${g.amount}
+      AND o.status='paid' AND o.environment='production' AND o.paid_at IS NOT NULL
+      AND o.raw_result->>'RtnCode'='1' AND COALESCE(o.raw_result->>'SimulatePaid','0')<>'1'
+      AND o.raw_result->>'TradeNo'=o.ecpay_trade_no
+      AND o.raw_result->>'MerchantTradeNo'=o.merchant_trade_no
+      AND o.raw_result->>'TradeAmt'=o.amount::text
+      AND (o.raw_result->>'CheckMacValue') ~ '^[A-Fa-f0-9]{64}$'
+      AND m.data->>'premium'='true'
+    ON CONFLICT (order_no,support_ref) DO NOTHING
+    RETURNING expires_at
+  `;
+  return rows[0] || null;
+}
+export async function redeemPurchaseRecovery(codeHash, accessHash) {
+  try {
+    const q = sql();
+    const rows = await q`
+      UPDATE kel_purchase_recovery r
+      SET redeemed_at=NOW(),access_hash=${accessHash}
+      FROM orders o JOIN matches m ON m.id=o.match_id
+      WHERE r.code_hash=${codeHash} AND r.redeemed_at IS NULL AND r.revoked_at IS NULL
+        AND r.expires_at>NOW() AND o.merchant_trade_no=r.order_no
+        AND o.ecpay_trade_no=r.trade_no AND o.match_id=r.match_id AND o.amount=r.amount
+        AND o.status='paid' AND o.environment='production' AND o.paid_at IS NOT NULL
+        AND o.raw_result->>'RtnCode'='1' AND COALESCE(o.raw_result->>'SimulatePaid','0')<>'1'
+        AND m.data->>'premium'='true'
+      RETURNING r.order_no,r.match_id
+    `;
+    return rows[0] || null;
+  } catch(e) { if(missingRecoveryTable(e)) return null; throw e; }
+}
+export async function recoveryAccessMatches(orderNo,matchId,accessHash) {
+  try {
+    const q = sql();
+    const rows = await q`
+      SELECT 1 FROM kel_purchase_recovery r JOIN orders o ON o.merchant_trade_no=r.order_no
+      WHERE r.order_no=${orderNo} AND r.match_id=${matchId} AND r.access_hash=${accessHash}
+        AND r.redeemed_at IS NOT NULL AND r.revoked_at IS NULL
+        AND o.match_id=r.match_id AND o.ecpay_trade_no=r.trade_no AND o.amount=r.amount
+        AND o.environment='production' AND o.status='paid' AND o.paid_at IS NOT NULL
+        AND o.raw_result->>'RtnCode'='1' AND COALESCE(o.raw_result->>'SimulatePaid','0')<>'1' 
+      LIMIT 1
+    `;
+    return rows.length===1;
+  } catch(e) { if(missingRecoveryTable(e)) return false; throw e; }
+}
+export async function revokePurchaseRecovery(grantId) {
+  try {
+    const q = sql();
+    const rows=await q`UPDATE kel_purchase_recovery SET revoked_at=NOW()
+      WHERE grant_id=${grantId}::uuid AND revoked_at IS NULL RETURNING grant_id`;
+    return rows.length===1;
+  } catch(e) { if(missingRecoveryTable(e)) return false; throw e; }
+}
+
+// The recovery administrator must not invoke the legacy lazy schema/repair path.
+export async function readRecoveryOrder(orderNo) {
+  const q=sql();
+  const rows=await q`SELECT merchant_trade_no,match_id,amount,status,environment,
+    ecpay_trade_no,raw_result,paid_at FROM orders WHERE merchant_trade_no=${orderNo} LIMIT 1`;
+  return rows[0]||null;
+}

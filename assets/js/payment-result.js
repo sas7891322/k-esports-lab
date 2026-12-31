@@ -54,7 +54,7 @@
 
   function renderDefaultActions() {
     const actions = $("paymentResultActions");
-    actions.innerHTML = `<button id="refreshPaymentStatus" class="btn btn-secondary" type="button">重新確認</button><a class="btn btn-secondary" href="premium.html">返回 K Premium</a>`;
+    actions.innerHTML = `<button id="refreshPaymentStatus" class="btn btn-secondary" type="button">重新確認</button><a class="btn btn-secondary" href="premium.html">返回 K Premium</a><a class="btn btn-secondary" href="recover-purchase.html">找回既有購買</a>`;
     $("refreshPaymentStatus")?.addEventListener("click", () => { pollCount = 0; checkStatus(); });
   }
 
@@ -80,14 +80,14 @@
 
   function renderStageVerifiedActions(matchId) {
     const actions = $("paymentResultActions");
-    actions.innerHTML = `<button class="btn btn-gold" type="button" data-stage-unlock>完成 STAGE 測試解鎖</button><button class="btn btn-secondary" type="button" id="refreshPaymentStatus">重新確認</button><a class="btn btn-secondary" href="premium.html">返回 K Premium</a>`;
+    actions.innerHTML = `<button class="btn btn-gold" type="button" data-stage-unlock>完成 STAGE 測試解鎖</button><button class="btn btn-secondary" type="button" id="refreshPaymentStatus">重新確認</button><a class="btn btn-secondary" href="premium.html">返回 K Premium</a><a class="btn btn-secondary" href="recover-purchase.html">找回既有購買</a>`;
     actions.querySelector("[data-stage-unlock]")?.addEventListener("click", () => stageUnlock(matchId));
     $("refreshPaymentStatus")?.addEventListener("click", () => { pollCount = 0; checkStatus(); });
   }
 
   async function checkStatus() {
     if (!order || !token) {
-      setState("error", "找不到訂單憑證", "這個付款狀態網址缺少必要資料，請從原 K Premium 商品頁重新建立訂單。");
+      setState("error", "找不到訂單憑證", "這個付款狀態網址缺少必要資料。已付款者請使用找回既有購買功能，無需重新下單。");
       return;
     }
     try {

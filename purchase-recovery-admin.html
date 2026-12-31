@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>購買權益找回｜管理工具</title><link rel="icon" href="assets/img/k-logo.svg"><link rel="stylesheet" href="assets/css/styles.css"><link rel="stylesheet" href="assets/css/purchase-recovery.css"></head>
+<body><header class="topbar"><div class="shell topbar-inner"><a class="brand" href="admin.html"><img src="assets/img/k-logo.svg" alt=""><span>K PREMIUM<small>購買權益管理</small></span></a><a class="btn btn-secondary" href="admin.html">返回管理工具</a></div></header>
+<main class="shell recovery-shell"><p id="adminRecoveryStatus" role="status" aria-live="polite">正在確認管理員權限…</p>
+<section id="recoveryAdmin" class="card recovery-card" hidden><h1>核對及核發找回碼</h1>
+<p>只限原付款者提出權益找回。先在綠界核對成功交易，再獨立驗證付款人提供的付款方原始證明及已核實的聯絡方式。不可用賣家後台資訊或購買者自述取代付款方證明。無法確認時不得核發。</p>
+<form id="adminRecoveryForm">
+<label for="merchantOrder">廠商訂單編號</label><input class="input" id="merchantOrder" autocomplete="off" required maxlength="80">
+<label for="tradeNo">綠界交易編號</label><input class="input" id="tradeNo" autocomplete="off" required maxlength="80">
+<label for="recoveryMatchId">原賽事 ID</label><input class="input" id="recoveryMatchId" autocomplete="off" required maxlength="80">
+<label for="recoveryAmount">實付金額（NT$）</label><input class="input" id="recoveryAmount" type="number" min="1" max="1000000" step="1" required>
+<button class="btn btn-secondary" id="validateOrder" type="button">核對已付款資料</button>
+<label for="supportReference">客服案件編號（只填內部編號，不含個資）</label><input class="input" required id="supportReference" placeholder="KEL-REC-001" maxlength="64" pattern="[A-Za-z0-9_.\-]{3,64}" autocomplete="off">
+<label class="recovery-proof"><input id="proofVerified" type="checkbox" required> 我已獨立核對原付款者的付款方證明與申請人聯絡方式，而非只知道訂單資料。</label>
+<button class="btn btn-gold" id="issueRecovery" type="submit">核發一次性找回碼</button></form>
+<div id="issuedRecovery" hidden class="recovery-result"><h2>找回碼僅顯示一次</h2><p>請只交付給已核實的原購買者，不發送到未核實的信箱或公開渠道。</p><label for="issuedCode">找回碼</label><input class="input" id="issuedCode" readonly><label for="issuedGrant">核發編號（留存於客服案件）</label><input class="input" id="issuedGrant" readonly><p id="issuedExpiry"></p><button class="btn btn-secondary" type="button" id="clearIssued">隱藏找回碼</button></div>
+<hr><h2>撤銷找回憑證</h2><p>僅撤銷本機制核發的憑證，不會變更付款狀態或撤銷原始購買權益。</p><form id="revokeForm"><label for="revokeGrant">核發編號</label><input class="input" id="revokeGrant" required maxlength="36"><button class="btn btn-secondary" type="submit">撤銷指定找回憑證</button></form></section></main>
+<script src="assets/js/purchase-recovery-admin.js"></script></body></html>
