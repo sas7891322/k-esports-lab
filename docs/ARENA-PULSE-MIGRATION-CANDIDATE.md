@@ -1,0 +1,9 @@
+# ARENA PULSE → KEL 遷移候選
+2026-12-31 · KEL base 6c74cad38e7fa590fa1e88557c0301e0a3fc15f7 · AP snapshot 4a8fcb5ad2248078c67a27c4c5dfffd07eb17a70
+- Imported all 931 AP tracked files under arena-pulse/; original AP tree a12e365b87c38d2b08517505bf5d9c99ea78ac2e matched before candidate scope patches. Nested .github workflows do not run as root workflows. No new schedule.
+- Build merges AP public surface with byte-verified legacy KEL static pages/assets. Root AP, old home kel-legacy.html; AP demo admin ap-admin.html; old admin, premium, payment result, API and callback paths remain.
+- KEL Preview/development denies database, admin and checkout even if existing Preview has inherited sensitive database variables. AP analyst API is explicitly fail-closed until exact KEL origin, branch/repo scope and separately provisioned AP settings. Do not copy old preview secrets or impersonate old branch.
+- Candidate payment patches prevent later event from overwriting paid evidence, reject conflicting existing trade number, protect SQL updates on paid rows, refuse stage paid production content. Existing legacy unknown paid visibility preserved; no schema change. Rehearsal uses synthetic fixtures, not ECPay or Neon.
+- Production release HOLD until true DB / read-only restored data comparison, actual merchant reconciliation, previous purchases and payment callback / retry semantics in an isolated environment, real analyst data and trusted worker origins validated. No real payment, no paid API upgrade, no production data write / env changes in candidate build.
+- Protect actual user purchase tokens: do not log or export them; preserve actual old merchant IDs and callback URL via existing production env on approved release.
+- No formal merchant/product/callback changes submitted. Do not infer approval from compatibility tests.

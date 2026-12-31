@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const config = getEcpayConfig();
     const raw = order.raw_result && typeof order.raw_result === "object" ? order.raw_result : {};
     // 即使是 legacy 資料，只要來源是 SimulatePaid=1 就永遠不能視為真實付款。
-    const actualPaid = order.status === "paid" && String(raw.SimulatePaid || "") !== "1";
+    const actualPaid = order.status === "paid" && ["production", "unknown"].includes(order.environment) && String(raw.SimulatePaid || "") !== "1";
     const stagePaid = order.status === "stage_paid" && order.environment === "stage" && config.mode === "stage";
     if (!actualPaid && !stagePaid) return res.status(403).json({ error: "NOT_UNLOCKED" });
 

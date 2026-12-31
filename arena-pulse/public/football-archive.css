@@ -1,0 +1,12 @@
+.football-archive .fa-coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px;margin-top:8px}
+.football-archive .fa-coverage>div{border:1px solid #334458;border-radius:8px;padding:8px;min-width:0;overflow-wrap:anywhere;display:grid;gap:3px}
+.football-archive .fa-coverage small{color:#a5b4c6;font-size:.8rem}
+.football-archive .fa-game{border:1px solid #334458;border-radius:10px;padding:12px;min-width:0}
+.football-archive .fa-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-top:12px}
+.football-archive .fa-team{display:grid;gap:4px;min-width:0;text-align:center;overflow-wrap:anywhere;font-size:.92rem}
+.football-archive .fa-team small{color:#a5b4c6;font-size:.75rem}
+.football-archive .fa-score{text-align:center;font-size:1.65rem;font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap;line-height:1.15}
+.football-archive .fa-score small{font-size:.65rem;font-weight:500;color:#a5b4c6;display:block;margin-top:6px}
+.football-archive #coverage{font-size:.93rem;margin:10px 0}
+.football-archive #games{margin-top:12px}
+@media(max-width:420px){.football-archive .fa-game{padding:9px}.football-archive .fa-grid{gap:6px}.football-archive .fa-team{font-size:.81rem}.football-archive .fa-score{font-size:1.45rem}.football-archive .season-controls label{min-width:0;flex:1 1 130px}.football-archive .season-controls select,.football-archive .season-controls input{max-width:100%}}

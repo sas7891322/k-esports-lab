@@ -1,0 +1,90 @@
+name: Arena Pulse NBA rapid Worker - manual deployment / activation
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: 'Verified Cloudflare Workers Free ($0) and existing GitHub Actions $0 overage stop'
+        required: true
+        default: false
+        type: boolean
+      activate_free:
+        description: 'Set existing repository BDL key as encrypted Worker secret and enable Free sampler'
+        required: true
+        default: false
+        type: boolean
+      update_active:
+        description: 'Update only the existing active Free Worker, preserving encrypted secrets'
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-nba-rapid-worker-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && inputs.confirm_free == true && !(inputs.update_active == true && inputs.activate_free == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Checkout exact reviewed NBA Worker staging commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'cffad933090b1d045db3dd55feeb41b10b5336b9'
+          persist-credentials: false
+      - name: Verify staged configuration, run tests
+        run: |
+          grep -Fx 'name = "arena-pulse-nba-live"' workers/nba-live/wrangler.toml
+          grep -Fx 'NBA_FREE_PLAN_CONFIRMED = "no"' workers/nba-live/wrangler.toml
+          grep -Fx 'NBA_ARCHIVE_ENABLED = "no"' workers/nba-live/wrangler.toml
+          grep -Fx 'new_sqlite_classes = ["NbaScoreboard"]' workers/nba-live/wrangler.toml
+          npm test
+      - name: Install pinned official Wrangler without deployment credentials
+        run: npm install --no-save --package-lock=false wrangler@4.177.0
+      - name: Build Worker without deploying
+        run: ./node_modules/.bin/wrangler deploy --config workers/nba-live/wrangler.toml --dry-run
+      - name: Deploy only isolated disabled Worker
+        if: inputs.activate_free == false && inputs.update_active == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Missing scoped Cloudflare deployment secret; no deployment performed"
+            exit 1
+          fi
+          ./node_modules/.bin/wrangler deploy --config workers/nba-live/wrangler.toml
+      - name: Configure encrypted BDL secret on isolated Worker
+        if: inputs.activate_free == true && inputs.update_active == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$BALLDONTLIE_API_KEY" ]; then
+            echo "Missing required repository secret; no activation performed"
+            exit 1
+          fi
+          printf '%s' "$BALLDONTLIE_API_KEY" | ./node_modules/.bin/wrangler secret put BALLDONTLIE_API_KEY --config workers/nba-live/wrangler.toml
+      - name: Activate isolated Worker on confirmed Free plan
+        if: inputs.activate_free == true && inputs.update_active == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: ./node_modules/.bin/wrangler deploy --config workers/nba-live/wrangler.toml --var NBA_FREE_PLAN_CONFIRMED:yes --var NBA_ARCHIVE_ENABLED:yes --keep-vars
+
+      - name: Update only existing active isolated Worker without replacing secrets
+        if: inputs.update_active == true && inputs.activate_free == false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Missing scoped Cloudflare deployment secret; no deployment performed"
+            exit 1
+          fi
+          ./node_modules/.bin/wrangler deploy --config workers/nba-live/wrangler.toml --var NBA_FREE_PLAN_CONFIRMED:yes --var NBA_ARCHIVE_ENABLED:yes --keep-vars

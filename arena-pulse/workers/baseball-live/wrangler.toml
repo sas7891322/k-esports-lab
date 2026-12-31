@@ -1,0 +1,17 @@
+name = "arena-pulse-baseball-live"
+main = "worker.mjs"
+compatibility_date = "2026-12-27"
+workers_dev = true
+preview_urls = false
+[vars]
+MLB_FREE_PLAN_CONFIRMED = "no"
+[[durable_objects.bindings]]
+name = "MLB_BOARD"
+class_name = "MlbBoard"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MlbBoard"]
+[triggers]
+crons = ["*/2 * * * *"]
+[observability]
+enabled = false

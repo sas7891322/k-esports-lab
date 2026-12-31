@@ -1,0 +1,29 @@
+name: Beta 45 - unified publication acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta45-unified-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: npm test
+      - name: One bounded source refresh
+        env:
+          OPENFOOTBALL_FREE_CONFIRMED: 'yes'
+        run: npm run football:refresh
+      - name: Install free browser test library
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Responsive browser test
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          npm run verify:team-ui

@@ -1,0 +1,27 @@
+name: Arena Pulse MLB free source one-time probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/baseball-source-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-mlb-one-time-probe
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate isolated MLB parser
+        run: node --test tests/baseball-source.test.mjs
+      - name: One documented Free MLB Games GET, no retries
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          MLB_FREE_CONFIRMED: 'yes'
+        run: node scripts/probe-mlb-baseball.mjs

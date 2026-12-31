@@ -1,0 +1,46 @@
+# Reimport after verified historical KeSPA code mapping.
+name: Arena Pulse licensed LoL history 2014–2025
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lol-historical-years.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-lol-historic-years
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate old season parser and source rules
+        run: |
+          python3 scripts/test-lol-historical-years.py
+          node --test tests/lol-2026-archive.test.mjs tests/lol-historical-years.test.mjs
+      - name: Import licensed historical single maps by season
+        run: |
+          python3 scripts/lol-historical-years.py public
+          node --test tests/lol-historical-years.test.mjs
+      - name: Verify real data, filters, mobile and lazy loading
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-lol-historical-years.mjs
+      - name: Publish validated historical factual data only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- public/lol-archive-year-{2014..2025}.mjs public/lol-archive-years-index.mjs
+          if git diff --cached --quiet; then exit 0; fi
+          test "$(git diff --cached --name-only | grep -vE '^public/lol-archive-(year-201[4-9]|year-202[0-5]|years-index)\.mjs$' || true)" = ""
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import licensed 2014–2025 LoL historical single map score facts'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main

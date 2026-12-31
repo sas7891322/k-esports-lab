@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {footballDisplayById} from '../public/football-snapshot.mjs';
+import {sportScoreEvidence,sportScoreObservation,validateSportScoreRecord} from '../public/football-sportscore.mjs';
+import {secondaryFromRow,validateFootballSecondary,decideFootballObservation,integrityDisplay,footballIntegrity} from '../public/football-integrity.mjs';
+import {checkFootballBoard,footballBoardGames} from '../public/football-worker-feed.mjs';
+import {baselineManifest} from '../core/openfootball-parser.mjs';
+import {gitBlobHash} from '../core/openfootball-import.mjs';
+import {collectOpenFootball,edgeGitBlobHash} from '../workers/football-live/openfootball.mjs';
+const m=footballDisplayById('of-2026-27-en-HUL-LIV'),now=Date.parse(m.startAt)+3*3600000;
+const iso=t=>new Date(t).toISOString(),commit=baselineManifest.commit;
+const row={competition_slug:'english-premier-league',home_slug:'hull-city',away_slug:'liverpool',time:iso(Date.parse(m.startAt)),url:'/football/match/test/abc123def456/',status:'finished',status_text:'Finished',home_score:1,away_score:1};
+const p=r=>({sport:'football',team:{slug:'hull-city'},matches:[r]});
+const evidence=(r,t=now)=>sportScoreEvidence(m,p(r),t);
+const final=evidence(row).candidate;
+const second=secondaryFromRow([m.id,m.league,m.round,m.sourceDate,m.sourceTime,m.date,m.time,m.homeId,m.awayId,[1,1],null,'source-result'],iso(now),commit);
+test('two sources agree only on same score and kickoff; conflict preserves first source and official result',()=>{
+ assert.deepEqual(validateFootballSecondary(m,second,now),second);
+ assert.equal(footballIntegrity(m,final,second).scoreState,'agreed');
+ const bad={...second,homeScore:2};
+ const display=integrityDisplay(m,final,bad);assert.equal(display.homeScore,1);assert.equal(display.footballIntegrity.scoreState,'conflict');assert.equal(display.settlementAllowed,false);
+ const official={...m,scoreChecked:true,homeScore:4,awayScore:0};
+ const verified=integrityDisplay(official,final,second);assert.equal(verified.homeScore,4);assert.equal(verified.footballIntegrity.scoreState,'conflict');
+ assert.equal(validateFootballSecondary(m,{...second,homeId:'wrong'},now),null);
+ assert.equal(validateFootballSecondary(m,{...second,time:'00:00'},now),null);
+});
+test('known stable provider identity and two timestamped changed fixtures; moves once and rejects a different id',()=>{
+ const kickoff=Date.parse(m.startAt),before=kickoff-3600000,old=evidence({...row,status:'upcoming',status_text:'Not started',home_score:null,away_score:null},before).candidate;
+ const moved={...row,time:iso(kickoff+86400000*3),status:'upcoming',status_text:'Not started',home_score:null,away_score:null};
+ const first=decideFootballObservation(m,old,evidence(moved,before+1000),null,null);
+ assert.equal(first.record,old);assert.equal(first.hold.kind,'schedule-change');
+ const tooSoon=decideFootballObservation(m,old,evidence(moved,before+30000),null,first.hold);assert.equal(tooSoon.record,old);
+ const accepted=decideFootballObservation(m,old,evidence(moved,before+62000),null,first.hold);
+ assert.equal(accepted.record.scheduleProof,'stable-provider');assert.equal(accepted.hold,null);
+ assert.deepEqual(validateSportScoreRecord(m,accepted.record,before+62000),accepted.record);
+ const obs=new Map([[m.id,accepted.record]]);
+ assert.ok(!footballBoardGames(obs,{from:m.date,to:m.date}).some(x=>x.id===m.id));
+ assert.ok(footballBoardGames(obs,{from:accepted.record.date,to:accepted.record.date}).some(x=>x.id===m.id));
+ const foreign=decideFootballObservation(m,old,evidence({...moved,url:'/football/match/test/other12345/'},before+62000),null,first.hold);
+ assert.equal(foreign.hold.kind,'identity-conflict');assert.equal(foreign.record,old);
+});
+test('unknown provider identity needs a second exact schedule; finished score is never moved or silently corrected',()=>{
+ const moved={...row,time:iso(Date.parse(m.startAt)+86400000),status:'upcoming',status_text:'Not started',home_score:null,away_score:null};
+ const ev=evidence(moved),no=decideFootballObservation(m,null,ev,null,null);assert.equal(no.record,null);
+ const accepted=decideFootballObservation(m,null,ev,{startAt:moved.time},null);assert.equal(accepted.record.scheduleProof,'dual-source');
+ const revised=decideFootballObservation(m,final,evidence({...row,away_score:2},now+60000),second,null);assert.equal(revised.record,final);assert.equal(revised.hold.kind,'score-conflict');
+ assert.equal(decideFootballObservation(m,final,ev,null,null).record,final);
+ assert.equal(sportScoreObservation(m,p({...row,status:'upcoming',status_text:'To be determined',home_score:null,away_score:null}),now),null);
+});
+test('wire contract accepts separately validated source records and candidate holds, not cross-scope data',()=>{
+ const h={kind:'score-conflict',id:m.id,candidate:evidence({...row,away_score:2}).candidate,firstSeen:iso(now)};
+ const packet={schema:'arena-football-board-v1',source:'SportScore',scope:m.date,from:m.date,to:m.date,generatedAt:iso(now),lastPollAt:iso(now),callsToday:1,savedFinals:1,state:'ok',records:[final],secondary:[second],holds:[h],secondaryCheckedAt:iso(now),secondaryState:'ok'};
+ const valid=checkFootballBoard(packet,m.date,now);assert.equal(valid.secondary.length,1);assert.equal(valid.holds.length,1);
+ assert.equal(valid.holds[0].candidate.awayScore,2);
+ assert.throws(()=>checkFootballBoard({...packet,secondary:[second,second]},m.date,now));
+});
+test('edge OpenFootball checks pinned Git blob, existing license and full exact five-league identity',async()=>{
+ const f=readFileSync(new URL('../data/openfootball/en.1.json',import.meta.url));assert.equal(await edgeGitBlobHash(f),gitBlobHash(f));
+ const license=readFileSync(new URL('../data/openfootball/LICENSE.md',import.meta.url));
+ let requests=0;
+ const fetcher=async url=>{requests++;const u=new URL(url);assert.equal(u.origin,'https://api.github.com');if(u.pathname.endsWith('/commits/master'))return new Response(JSON.stringify({sha:commit}));
+ const path=u.pathname.split('/contents/')[1];const bytes=path==='LICENSE.md'?license:readFileSync(new URL('../data/openfootball/'+path.split('/').at(-1),import.meta.url));
+ return new Response(JSON.stringify({type:'file',encoding:'base64',path,size:bytes.length,sha:gitBlobHash(bytes),content:bytes.toString('base64')}))};
+ const snapshot=await collectOpenFootball({fetcher,now});assert.equal(snapshot.rows.length,1752);assert.equal(requests,7);
+ const unchanged=await collectOpenFootball({fetcher,now:now+86400000,prior:snapshot});assert.equal(requests,8);assert.equal(unchanged.observedAt,snapshot.observedAt);
+});

@@ -1,0 +1,29 @@
+name: Beta 39 - one-time football integration responsive audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta39-integration-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        id: offline
+        run: npm test
+      - name: Install free browser test library
+        if: ${{ !cancelled() && steps.offline.outcome == 'success' }}
+        id: browser_install
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Run responsive browser checks with runner's preinstalled Chrome
+        if: ${{ !cancelled() && steps.browser_install.outcome == 'success' }}
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          npm run verify:team-ui

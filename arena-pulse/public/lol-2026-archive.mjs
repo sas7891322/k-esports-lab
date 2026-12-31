@@ -1,0 +1,29 @@
+import {attachArchiveDateLink} from './date-search-nav.mjs';
+import {archiveQueryDate} from './date-search-core.mjs';
+import {assertLol2026Archive,filterLol2026Archive,archiveTeams} from './lol-2026-archive-core.mjs';
+import {lolSourceLeagues,lolSourceTeam} from './lol-schedule-core.mjs';
+import {archiveYears,historicalLeagues,assertLolYearsIndex,assertLolHistoricalYear,archiveIndexStats} from './lol-archive-years-core.mjs';
+const $=id=>document.getElementById(id),season=$('season'),league=$('league'),month=$('month'),day=$('day'),team=$('team'),search=$('search'),games=$('games'),more=$('more');const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};let packet=null,latest=null,index=null,limit=30,seq=0,total=0;const cache=new Map();
+const option=(text,value)=>{const n=el('option',text);n.value=value;return n};for(let i=1;i<=12;i++)month.append(option(i+' 月',String(i).padStart(2,'0')));
+function setTeams(){if(!packet)return;const last=team.value,names=archiveTeams(packet,league.value);team.replaceChildren(option('全部戰隊','all'),...names.map(t=>option(t,t)));team.value=names.includes(last)?last:'all';}
+function side(name,leagueName,winner,year){const t=year===2026?lolSourceTeam(name,leagueName):null,b=el('div',undefined,'lol-result-team'),em=el('div',undefined,'lol-emblem');if(t){const img=el('img');img.src=t.sourceUrl;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>em.replaceChildren(el('span',t.abbreviation)),{once:true});em.append(img)}else em.append(el('span',name.split(/\s+/).map(x=>x[0]).join('').slice(0,4).toUpperCase()||'—'));b.append(em,el('span',t?.abbreviation||name),el('small',winner?'勝方':'敗方'));return b;}
+function card(row){const [,l,d,n,a,b,w]=row,c=el('article',undefined,'lol-result'),h=el('div',undefined,'lol-header'),grid=el('div',undefined,'lol-result-grid'),score=el('div',w==='a'?'1 : 0':'0 : 1','lol-result-score');h.append(el('strong',l),el('span',d+' · 單局賽果'));score.append(el('small','來源第 '+n+' 局'));grid.append(side(a,l,w==='a',Number(d.slice(0,4))),score,side(b,l,w==='b',Number(d.slice(0,4))));c.append(h,grid,el('p',a+' vs '+b+' · 單局勝負','lol-result-foot'));return c;}
+function render(){if(!packet)return;const rows=filterLol2026Archive(packet,{league:league.value,month:month.value,date:day.value,team:team.value,search:search.value});$('coverage').textContent='本範圍 '+rows.length+' 局｜'+packet.season+' 已收錄 '+packet.rows.length+' 局｜歷史合計 '+total+' 局';games.replaceChildren(...rows.slice(0,limit).map(card));if(!rows.length)games.append(el('p','沒有符合篩選的已收錄單局。'));more.hidden=rows.length<=limit;more.textContent='顯示更多單局（'+Math.min(limit,rows.length)+'／'+rows.length+'）';}
+function setLeagues(){const last=league.value,ls=packet.season===2026?lolSourceLeagues:historicalLeagues.filter(l=>packet.counts[l]>0);league.replaceChildren(option('全部賽區','all'),...ls.map(l=>option(l,l)));league.value=ls.includes(last)?last:'all';}
+function setCoverage(){const ls=packet.season===2026?lolSourceLeagues:historicalLeagues.filter(l=>packet.counts[l]>0);$('archive-coverage').replaceChildren(...ls.map(l=>{const c=el('div',undefined,'lol-region');c.append(el('strong',l),el('span',packet.counts[l]+' 局'));return c}));$('source').textContent='歷史資料已驗證 · '+packet.rows[0][2]+'～'+packet.rows.at(-1)[2]+'｜'+packet.rejected+' 局原始配對不合格、'+packet.excluded+' 局日期或欄位未合格（未收錄）；非官方完整賽程。'+(!index?' 早期年度資料尚未取得。':'');}
+async function loadYear(){
+ const id=++seq,y=Number(season.value);packet=null;more.hidden=true;games.replaceChildren(el('p','讀取所選賽季…'));$('coverage').textContent='讀取 '+y+' 年歷史賽果…';$('source').textContent='正在驗證所選賽季…';$('archive-coverage').replaceChildren();
+ try{let p=latest;if(y!==2026){if(!index||!archiveYears.includes(y))throw Error('Unavailable');if(!cache.has(y)){const job=import('./lol-archive-year-'+y+'.mjs').then(({default:v})=>assertLolHistoricalYear(v,index,y));cache.set(y,job);try{await job}catch(e){cache.delete(y);throw e}}p=await cache.get(y)}if(id!==seq)return;packet=p;setLeagues();setTeams();setCoverage();render();}
+ catch{if(id!==seq)return;$('source').textContent='此賽季尚未取得通過驗證的歷史資料；不顯示推測賽果。';$('coverage').textContent='';games.replaceChildren();}
+}
+for(const n of [league,month,day,team,search])n.addEventListener(n===search?'input':'change',()=>{if(n===day&&day.value){month.value='all';const y=day.value.slice(0,4);if([...season.options].some(o=>o.value===y)&&season.value!==y){season.value=y;limit=30;loadYear();return}if(![...season.options].some(o=>o.value===y))day.value='';}if(n===month)day.value='';if(n===league)setTeams();limit=30;render()});
+season.addEventListener('change',()=>{day.value='';limit=30;loadYear()});
+$('reset').addEventListener('click',()=>{season.value='2026';league.value=month.value='all';day.value=search.value='';team.value='all';limit=30;loadYear()});more.addEventListener('click',()=>{limit+=30;render()});
+try{
+ const {default:archive}=await import('./lol-2026-archive-data.mjs');latest=assertLol2026Archive(archive);total=latest.rows.length;
+ try{const {default:i}=await import('./lol-archive-years-index.mjs');index=assertLolYearsIndex(i);total+=archiveIndexStats(index).total;for(const y of [...archiveYears].reverse())season.append(option(y+' 賽季',String(y)));}catch{day.min='2026-01-01';}
+ $('year-coverage').replaceChildren(...[2026,...(index?[...archiveYears].reverse():[])].map(y=>{const box=el('div',undefined,'lol-region');box.append(el('strong',y+' 賽季'),el('span',(y===2026?latest.rows.length:index.years[y].count)+' 局'));return box}));
+ const requested=archiveQueryDate(location.search,day.min||'2014-01-01','2026-12-31');if(requested&&[...season.options].some(o=>o.value===requested.slice(0,4))){season.value=requested.slice(0,4);day.value=requested;month.value='all';}
+ await loadYear();
+}catch{$('source').textContent='尚未取得通過驗證的歷史資料；不顯示推測賽果。';}
+attachArchiveDateLink(day);

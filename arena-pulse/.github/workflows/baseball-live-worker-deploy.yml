@@ -1,0 +1,85 @@
+name: Arena Pulse MLB shared Worker - manual free activation
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: 'Confirmed Workers Free ($0), MLB Games Free and existing GitHub Actions $0 overage stop'
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-baseball-worker-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && inputs.confirm_free == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify isolated baseball configuration and regression tests
+        run: |
+          grep -Fx 'name = "arena-pulse-baseball-live"' workers/baseball-live/wrangler.toml
+          grep -Fx 'MLB_FREE_PLAN_CONFIRMED = "no"' workers/baseball-live/wrangler.toml
+          grep -Fx 'new_sqlite_classes = ["MlbBoard"]' workers/baseball-live/wrangler.toml
+          npm test
+      - name: Install official pinned tooling without credentials
+        run: npm install --no-save --package-lock=false wrangler@4.177.0 playwright@1.62.1
+      - name: Test the MLB and CPBL mobile archive and MLB source state transitions
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROMIUM_PATH"
+          node scripts/verify-baseball-mobile.mjs
+      - name: Dry run Worker
+        run: ./node_modules/.bin/wrangler deploy --config workers/baseball-live/wrangler.toml --dry-run
+      - name: Deploy only baseball disabled Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing scoped deploy token'; exit 1; }
+          ./node_modules/.bin/wrangler deploy --config workers/baseball-live/wrangler.toml --keep-vars
+      - name: Set existing Arena Pulse key in isolated encrypted Worker secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$BALLDONTLIE_API_KEY" || { echo 'Missing required repository secret'; exit 1; }
+          printf '%s' "$BALLDONTLIE_API_KEY" | ./node_modules/.bin/wrangler secret put BALLDONTLIE_API_KEY --config workers/baseball-live/wrangler.toml
+      - name: Activate only baseball Worker and initialize the scheduler on verified Free plan
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          set -e
+          BOOTSTRAP_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$BOOTSTRAP_TOKEN"
+          printf '%s' "$BOOTSTRAP_TOKEN" | ./node_modules/.bin/wrangler secret put MLB_BOOTSTRAP_TOKEN --config workers/baseball-live/wrangler.toml
+          ./node_modules/.bin/wrangler deploy --config workers/baseball-live/wrangler.toml --var MLB_FREE_PLAN_CONFIRMED:yes --keep-vars
+          # Deployment routing can lag the successful upload. One bounded retry
+          # on 404 only; the worker's gate prevents duplicate provider requests.
+          sleep 12
+          boot() {
+            curl --silent --show-error --max-time 45 --output /dev/null --write-out '%{http_code}' --request POST \
+              --header "Authorization: Bearer $BOOTSTRAP_TOKEN" \
+              https://arena-pulse-baseball-live.sas7891322.workers.dev/__bootstrap
+          }
+          status="$(boot)"
+          if [ "$status" = '404' ]; then sleep 12; status="$(boot)"; fi
+          test "$status" = '204' || { echo "MLB_BOOTSTRAP_HTTP_$status"; exit 1; }
+          echo "MLB_INITIAL_BOOTSTRAP_ACCEPTED"
+          # Read-only check; the public endpoint never initiates another upstream GET.
+          curl --silent --show-error --max-time 15 -o /tmp/mlb-public.json https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json
+          node --input-type=module - <<'JS'
+          import {readFileSync} from 'node:fs';
+          const p=JSON.parse(readFileSync('/tmp/mlb-public.json','utf8'));
+          console.log('MLB_BOOTSTRAP_STATUS '+JSON.stringify({state:p.state??p.error??'unknown',observedAt:p.observedAt??null,lastAttemptAt:p.lastAttemptAt??null,lastError:p.lastError??null,count:p.games?.length??null,window:p.window??null}));
+          JS

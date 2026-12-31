@@ -1,0 +1,11 @@
+# Beta 2 — 共用資料核心
+- 版本 0.2.0-beta.2；範圍維持四大類、原批准聯賽。不建立資料來源帳號，不購買方案。
+- public/contract.mjs：來源+事件 ID、UTC 時間與台灣日期、主客隊 ID、比分、狀態、來源更新時間、demo 明確欄位；去重只在同一來源，跨來源不猜配對。
+- public/model.mjs：現有 13 筆虛構示範賽事採相同正規化，保留 Beta 1 賽事 ID 和介面。資料來源頁由 registry 驅動。
+- public/sources.mjs：只有 demo 本地可用；NBA offline-test 僅限 parser 測試，其餘禁止介接。無任何網路呼叫。
+- core/nba-adapter.mjs：依 NBA 官方 API 文件 https://docs.balldontlie.io/ 轉換 games payload、datetime、status_state、比分及 cursor。未知狀態保留 unknown；未開始的 0:0 不顯示比分；資料一律標示 demo。官方 API 格式只在離線測試使用，無真實 key 或實測供應端。缺 datetime 或不完整終場比分拒絕整批，避免偽造時間；分頁 cursor 目前只驗證與回傳，未進行網路分頁。Beta 3 才會設計完整頁面收集、台灣自然日轉換、配額與實際延遲測試。
+- core/cache.mjs：同來源／日期／模式分隔，批次完整快照、去重、併發請求合併、TTL、錯誤退避、資料老化與舊資料保留。只為記憶體參考實作，尚無排程、外部 API 或持久化；刷新者須先完整收集所有頁面再提交。未接公開網站，公開站以正規化 demo fixtures 呈現，未顯示假造的同步時間。
+- db/001_test_schema.sql：獨立 schema 概念遷移方案，限制 is_demo；不部署至任何遠端 DB。Beta 3 開通前核實免費額度及環境完全分離，確認權限、測試 rollback、連線與 schema；不要對 KEL / RIFT SIGNAL / WRGuide 等任一既有資料庫執行。
+- 安全：沿用 robots.txt、noindex header/meta，CSP 禁止外部連線與表單。不連接會員、付款、分析中心。
+- Beta 1 手機完整實機驗收仍列入 issue #1；本階段未變動原布局。
+- 下一版：若供應商免費方案及用途合法可行，導入 NBA 實際測試（申請免費 API key 需帳號設定；禁止前端公開 key），先用人工測試與離線 cache，無帳號/授權時仍保留禁用。資料呈現應清楚區分延遲、過期、未確認和空白。

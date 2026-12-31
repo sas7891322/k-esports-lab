@@ -1,0 +1,13 @@
+import {lolSourceLeagues} from './lol-schedule-core.mjs';
+const day=d=>typeof d==='string'&&/^2026-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+const name=s=>typeof s==='string'&&s.length>0&&s.length<=120&&!/[\u0000-\u001f]/.test(s);
+const count=n=>Number.isSafeInteger(n)&&n>=0;
+export function assertLol2026Archive(p){
+ if(p?.schema!=='arena-lol-history-2026-v1'||p.season!==2026||p.source!=='https://chaincc.lol/free/data'||p.file!=='https://chaincc.lol/data/chaincc-teams-2026.csv.gz'||p.license!=='CC BY 4.0'||p.dateBasis!=='source-utc-interpreted-to-taipei'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(p.observedAt??'')||!Number.isFinite(Date.parse(p.observedAt))||!/^[a-f0-9]{64}$/.test(p.sha256??'')||!count(p.rejected)||!count(p.excluded)||!count(p.sourceGames)||!Array.isArray(p.rows)||p.rows.length<1500||p.rows.length>8000||p.sourceGames!==p.rows.length+p.rejected+p.excluded||!p.counts||Object.keys(p.counts).length!==lolSourceLeagues.length)throw Error('Invalid historical packet');
+ const observed=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(p.observedAt));const dateParts=Object.fromEntries(observed.map(x=>[x.type,x.value]));const latest=dateParts.year+'-'+dateParts.month+'-'+dateParts.day;
+ const counts=Object.fromEntries(lolSourceLeagues.map(l=>[l,0])),ids=new Set();
+ for(const r of p.rows){if(!Array.isArray(r)||r.length!==7)throw Error('Invalid historical map shape');const [id,l,d,n,a,b,w]=r;if(typeof id!=='string'||!id.startsWith('chaincc:2026:')||id.length>220||ids.has(id)||!Object.hasOwn(counts,l)||!day(d)||d>latest||!Number.isInteger(n)||n<1||n>5||!name(a)||!name(b)||a===b||!['a','b'].includes(w))throw Error('Invalid historical map');ids.add(id);counts[l]++;}
+ if(lolSourceLeagues.some(l=>p.counts[l]!==counts[l])||Object.values(counts).filter(n=>n>0).length<8)throw Error('Invalid league coverage');return p;
+}
+export function filterLol2026Archive(p,{league='all',month='all',date='',team='all',search=''}={}){const q=search.trim().normalize('NFKC').toLowerCase();return p.rows.filter(r=>(league==='all'||r[1]===league)&&(month==='all'||r[2].slice(5,7)===month)&&(!date||r[2]===date)&&(team==='all'||r[4]===team||r[5]===team)&&(!q||[r[4],r[5]].some(n=>n.normalize('NFKC').toLowerCase().includes(q)))).sort((a,b)=>b[2].localeCompare(a[2])||a[1].localeCompare(b[1])||a[4].localeCompare(b[4])||a[5].localeCompare(b[5])||a[3]-b[3]||a[0].localeCompare(b[0]));}
+export function archiveTeams(p,league='all'){return [...new Set(p.rows.filter(r=>league==='all'||r[1]===league).flatMap(r=>[r[4],r[5]]))].sort((a,b)=>a.localeCompare(b));}

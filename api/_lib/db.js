@@ -1,11 +1,11 @@
 import { neon } from "@neondatabase/serverless";
 
 export function dbReady() {
-  return Boolean(process.env.DATABASE_URL);
+  return (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production") && Boolean(process.env.DATABASE_URL);
 }
 
 export function sql() {
-  if (!process.env.DATABASE_URL) {
+  if (!dbReady()) {
     const err = new Error("DATABASE_URL is not configured");
     err.code = "DB_NOT_CONFIGURED";
     throw err;
@@ -106,6 +106,7 @@ export async function savePaymentInfo(merchantTradeNo, fields) {
         ecpay_trade_no = COALESCE(${fields.TradeNo || null}, ecpay_trade_no),
         payment_type = COALESCE(${fields.PaymentType || null}, payment_type)
     WHERE merchant_trade_no = ${merchantTradeNo}
+      AND status <> 'paid'
   `;
 }
 
@@ -120,6 +121,7 @@ export async function recordEcpayReturn(merchantTradeNo, fields) {
         rtn_msg = ${String(fields.RtnMsg || "")},
         raw_result = ${JSON.stringify(fields)}::jsonb
     WHERE merchant_trade_no = ${merchantTradeNo}
+      AND status <> 'paid'
   `;
 }
 
@@ -137,6 +139,7 @@ export async function markOrderFromEcpay(merchantTradeNo, fields) {
         raw_result = ${JSON.stringify(fields)}::jsonb,
         paid_at = COALESCE(paid_at, NOW())
     WHERE merchant_trade_no = ${merchantTradeNo}
+      AND status <> 'paid'
   `;
 }
 

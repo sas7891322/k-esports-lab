@@ -17,7 +17,7 @@ function safeEqual(a, b) {
 }
 
 export function authReady() {
-  return Boolean(process.env.ADMIN_PASSWORD && process.env.SESSION_SECRET);
+  return (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production") && Boolean(process.env.ADMIN_PASSWORD && process.env.SESSION_SECRET);
 }
 
 export function validPassword(password) {

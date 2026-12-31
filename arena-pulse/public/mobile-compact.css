@@ -1,0 +1,60 @@
+
+/* Public mobile layout only: no data or account logic changes. */
+.mobile-menu{display:none}
+.ap-page-info{border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin:10px 0;color:var(--muted)}
+.ap-page-info summary{cursor:pointer;font-size:.8rem;min-height:32px;display:flex;align-items:center;list-style:none;gap:5px}
+.ap-page-info summary::-webkit-details-marker{display:none}
+.ap-page-info summary::after{content:'＋';margin-left:auto}
+.ap-page-info[open] summary::after{content:'−'}
+.ap-page-info summary:focus-visible,.mobile-menu summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+/* In particular, outrank legacy .team-mark.direct img white-tile rules. */
+main .team-mark.direct img,main .team-mark.direct.lol-logo-light img,main .team-mark.direct.lol-logo-dark img,main .team-mark.nba-logo img{background:transparent;border-radius:0}
+main .team-mark:has(img.logo-ready:not([hidden])){background:transparent;border-color:transparent;border-radius:0}
+@media(max-width:800px){
+ .top-inner{position:relative;flex-wrap:nowrap;gap:7px;padding:7px 10px;min-height:56px}
+ .top-inner>.brand{min-width:0;gap:6px;flex-shrink:1}
+ .top-inner .mark{width:32px;height:32px;flex:0 0 32px;font-size:20px;border-radius:8px;padding-right:4px}
+ .top-inner .mark span{font-size:12px;right:3px;bottom:2px}
+ .top-inner .brand strong{font-size:14px;letter-spacing:-.5px}
+ .top-inner .brand small{font-size:9px;letter-spacing:2px;display:block;margin-top:3px;line-height:1}
+ .top-inner>.beta,.top-inner>#nav{display:none}
+ .top-inner>.member-entry{margin-left:auto;min-height:44px;padding:5px 8px;font-size:.75rem;white-space:nowrap}
+ .mobile-menu{display:block;flex:0 0 auto;order:1}
+ .mobile-menu summary{display:flex;align-items:center;justify-content:center;height:44px;min-width:44px;font-size:.75rem;font-weight:700;list-style:none;cursor:pointer;border:1px solid var(--border);border-radius:7px;padding:4px 7px}
+ .mobile-menu summary::-webkit-details-marker{display:none}
+ .mobile-menu[open] summary{border-color:var(--lime);color:var(--lime)}
+ .top .mobile-menu nav{position:absolute;top:calc(100% + 3px);right:10px;width:min(240px,calc(100vw - 20px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;background:#16212e;border:1px solid var(--border);border-radius:10px;gap:4px;box-shadow:0 8px 24px #0008;margin:0;overflow:visible}
+ .mobile-menu:not([open])>nav{display:none}
+ .mobile-menu nav a{text-align:center;font-size:.85rem;min-height:44px;padding:10px 3px}
+ main{padding:10px}
+ .season-panel{margin:5px auto;padding:12px;border-radius:10px}
+ .season-panel>.back[data-scoreboard-back]{display:none}
+ .season-panel>h1,.lol-watch-panel>h1{font-size:1.4rem;letter-spacing:-.4px;line-height:1.25}
+ .season-panel>.kicker{margin:0 0 5px}
+ .season-panel>p{margin-top:6px;font-size:.77rem}
+ .season-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+ .season-controls label{min-width:0;gap:3px;font-size:.78rem}
+ .season-controls label[hidden],.season-controls[hidden]{display:none!important}
+ .season-controls input,.season-controls select,.season-controls button{font-size:16px;min-height:44px;max-width:100%;padding:6px;min-width:0}
+ .season-controls button{font-size:.82rem}
+ .season-game{padding:9px}
+ .season-head{font-size:.75rem}
+ .season-team{gap:6px;margin-top:5px}
+ .season-team img{background:transparent;border-radius:0}
+ .season-game p{font-size:.77rem}
+ .lol-live-panel{padding:10px;margin:8px 0 12px}
+ .lol-live-panel h2{font-size:.98rem;margin:0 0 5px}
+ .lol-live-panel p{font-size:.77rem;margin:4px 0}
+ .lol-result{padding:10px}
+ .lol-result-grid{margin:8px 0 4px}
+ .lol-detail{margin:8px 0 12px}
+ .lol-detail .lol-result-grid{margin:10px 0 6px}
+ .lol-detail .lol-emblem{width:50px;height:50px}
+ .lol-result-foot{font-size:.73rem;margin-top:6px}
+ .detail{padding:12px;margin:9px 0}
+ .detail h1{font-size:1.28rem;letter-spacing:-.4px}
+ .notice{padding:7px 10px;margin-bottom:9px;font-size:.7rem;gap:7px}
+ .result-panel:not(.season-panel){padding:12px;margin:8px 0}
+ footer{padding:14px 10px;font-size:.7rem}
+}
+@media(max-width:360px){.top-inner{gap:5px;padding-inline:8px}.top-inner .brand strong{font-size:12px}.top-inner>.member-entry{font-size:.7rem;padding:4px 5px}.mobile-menu summary{padding:3px 5px}.top-inner .brand small{font-size:8px}}

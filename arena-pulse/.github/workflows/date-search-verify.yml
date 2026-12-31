@@ -1,0 +1,27 @@
+name: Arena Pulse cross-sport date search acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/date-search-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Full project regression and current history retention tests
+        run: |
+          npm test
+          python3 scripts/test-cpbl-history-maintenance.py
+      - name: Real history date query, restored archive return link and responsive deep-link tests
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-date-search.mjs
+

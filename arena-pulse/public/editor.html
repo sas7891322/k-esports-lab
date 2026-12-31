@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#101822"><title>ARENA PULSE｜分析編輯工作區 Beta 34A</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/editor.css"><script type="module" src="/editor.mjs"></script></head>
+<body><header class="top"><div class="top-inner"><a class="brand" href="/#analysis"><span class="mark" aria-hidden="true">A<span>P</span></span><span><strong>ARENA<span class="accent"> PULSE</span></strong><small>競技脈動</small></span></a><span class="beta">BETA 34A</span></div></header>
+<main class="editor-main">
+ <div class="ed-heading"><div><p class="kicker">EDITORIAL WORKSPACE</p><h1>分析編輯工作區</h1></div><div><a class="back" href="/handoff.html">批次交接 ›</a> <a class="back" href="/#analysis">返回分析專區 ›</a></div></div>
+ <div class="ed-notice"><strong>本機草稿模式 · 尚非正式管理後台</strong><p>僅在此分頁處理公開版草稿，不會上傳、儲存於伺服器或直接發布。請勿輸入金鑰、內部情報或會員資料。重新整理前請匯出。</p></div>
+ <div class="ed-grid">
+ <section class="ed-panel"><h2>文章資料</h2>
+ <div class="ed-import"><label for="import-file">匯入分析中心 JSON</label><input id="import-file" type="file" accept=".json,application/json"></div>
+ <label for="match">關聯賽事（台灣時間）</label><select id="match"><option value="">請選擇已驗證未開賽賽事</option></select><p class="ed-help" id="match-info"></p>
+ <div class="ed-fields"><div><label for="article-id">文章 ID</label><input id="article-id" maxlength="64" placeholder="unique-article-id" autocomplete="off"></div><div><label for="category">分類</label><select id="category"><option value="general">一般賽事</option><option value="featured">焦點賽事</option></select></div></div>
+ <label for="title">文章標題</label><input id="title" maxlength="100" autocomplete="off">
+ <label for="summary">公開摘要</label><textarea id="summary" maxlength="300" rows="3"></textarea>
+ <label for="body">公開分析正文</label><textarea id="body" maxlength="12000" rows="9"></textarea>
+ <div class="ed-subhead"><h2>分析方向</h2><button id="add-direction" type="button" class="ed-secondary">＋ 新增方向</button></div><p class="ed-help">選填，最多五筆；只填分析中心提供的結論。</p><div id="directions"></div>
+ <div class="ed-actions"><button id="preview" type="button" class="ed-primary">驗證並預覽</button><button id="clear" type="button" class="ed-secondary">清空草稿</button></div>
+ <p id="feedback" class="ed-feedback" role="status" aria-live="polite"></p>
+ </section>
+ <div class="ed-side"><section class="ed-panel"><h2>草稿預覽</h2><p id="preview-status" class="ed-help">尚未驗證</p><article class="ed-preview" id="preview-content"><p>完成文章資料後，點選「驗證並預覽」。</p></article>
+ <label class="ed-check"><input type="checkbox" id="review" disabled>已核對預覽內容與比賽關聯，準備交付人工審核。</label><button id="export" type="button" class="ed-primary" disabled>匯出待審核 JSON</button>
+ <p class="ed-help">匯出不代表核准或發布。正式內容仍需經 GitHub 授權操作者核准及部署。</p></section>
+ <section class="ed-panel"><h2>公開文章狀態</h2><div id="archive"></div><p class="ed-help">僅顯示既有公開資料，無修改或刪除權限。</p></section></div>
+ </div>
+</main><footer><strong>ARENA PULSE · 競技脈動</strong><p>獨立 Beta 測試 · 無會員及金流介接</p></footer></body></html>

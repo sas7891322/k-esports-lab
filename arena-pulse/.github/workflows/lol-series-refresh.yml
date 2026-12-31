@@ -1,0 +1,75 @@
+name: Arena Pulse LoL series schedule and result refresh
+on:
+  schedule:
+    - cron: '7 11 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lol-series-refresh.yml', 'scripts/lol-secondary-sync.py', 'scripts/test-lol-secondary-sync.py', 'public/lol-secondary-core.mjs', 'public/lol-secondary-results-core.mjs', 'public/lol-schedule.mjs', 'scripts/lol-series-sync.py', 'scripts/test-lol-series-sync.py', 'public/lol-native-feed.mjs', 'tests/lol-native-feed.test.mjs', 'scripts/cpbl-release-watch.py', 'scripts/test-cpbl-release-watch.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-lol-series-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Three bounded requests to publicly licensed JSON and league catalog
+        id: primary_refresh
+        continue-on-error: true
+        run: python3 scripts/lol-series-sync.py
+      - name: Warn on primary outage (keep previous snapshot)
+        if: steps.primary_refresh.outcome == 'failure'
+        run: echo "::warning::Primary source refresh failed; retained data, continue licensed supplemental sources."
+      - name: Check published regional pages and discover new licensed events
+        continue-on-error: true
+        run: python3 scripts/lol-secondary-sync.py
+      - name: Read public completed series listing once and save matched result facts
+        continue-on-error: true
+        run: python3 scripts/lol-secondary-results-sync.py
+      - name: Check Rebas open archive publication (metadata only; keep existing results)
+        continue-on-error: true
+        run: python3 scripts/cpbl-release-watch.py
+      - name: Import verified CPBL released historical facts and recent scores
+        continue-on-error: true
+        run: python3 scripts/cpbl-archive-refresh.py
+      - name: Validate provider snapshot and state transitions
+        run: |
+          python3 scripts/test-cpbl-history-maintenance.py
+          python3 scripts/test-cpbl-release-watch.py
+          python3 scripts/test-lol-series-sync.py
+          python3 scripts/test-lol-secondary-sync.py
+          python3 scripts/test-lol-secondary-results-sync.py
+          node --test tests/current-history-maintenance.test.mjs tests/baseball-cpbl-source.test.mjs tests/lol-series-source.test.mjs tests/lol-calendar-map.test.mjs tests/lol-secondary.test.mjs tests/lol-secondary-results.test.mjs tests/lol-native-feed.test.mjs
+      - name: Publish changed source facts only
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while IFS= read -r file; do
+            case "$file" in ''|public/lol-series-data.mjs|public/lol-secondary-data.mjs|public/lol-secondary-results-data.mjs|public/cpbl-release-data.mjs|public/baseball-cpbl-source-data.mjs|public/cpbl-history-maintained-data.mjs) ;; *) exit 1 ;; esac
+          done < <(git diff --name-only)
+          # Publish the related schedule, result, and archive snapshots in one
+          # commit, avoiding partial releases. A concurrent main update causes
+          # a safe non-fast-forward rejection rather than overwriting changes.
+          git add -- public/lol-series-data.mjs public/lol-secondary-data.mjs public/lol-secondary-results-data.mjs public/cpbl-release-data.mjs public/baseball-cpbl-source-data.mjs public/cpbl-history-maintained-data.mjs
+          if git diff --cached --quiet; then echo "No changed source facts"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh openly licensed sports source facts"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main
+      - name: Responsive browser validation (release only)
+        if: github.event_name == 'push'
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-lol-mobile.mjs
+
+

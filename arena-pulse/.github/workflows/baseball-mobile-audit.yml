@@ -1,0 +1,27 @@
+name: Arena Pulse baseball mobile archive audit
+on:
+  push:
+    branches: [main]
+    paths: ['public/baseball-schedule.html','public/baseball-schedule.mjs','public/baseball-source-data.mjs','scripts/verify-baseball-mobile.mjs','public/mlb-season-view.mjs','tests/mlb-season-view.test.mjs','scripts/report-mlb-season-coverage.mjs','.github/workflows/baseball-mobile-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test season aggregation and read existing public coverage (no upstream calls)
+        run: |
+          node --test tests/mlb-season-view.test.mjs
+          node scripts/report-mlb-season-coverage.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROMIUM_PATH"
+          node scripts/verify-baseball-mobile.mjs
+

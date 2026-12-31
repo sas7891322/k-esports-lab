@@ -1,0 +1,47 @@
+name: Arena Pulse MLB permanent final retention (existing Free Worker)
+# A single deliberate maintenance release. Routine app/worker edits do not trigger deployment.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/baseball-season-index-update.yml']
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-baseball-worker-deploy
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify existing isolated active feed and unchanged Free guards
+        run: |
+          grep -Fx 'name = "arena-pulse-baseball-live"' workers/baseball-live/wrangler.toml
+          grep -Fx 'MLB_FREE_PLAN_CONFIRMED = "no"' workers/baseball-live/wrangler.toml
+          grep -Fx 'new_sqlite_classes = ["MlbBoard"]' workers/baseball-live/wrangler.toml
+          curl --fail --silent --show-error --max-time 15 -o /tmp/mlb-before.json https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json
+          node --input-type=module -e "import {readFileSync} from 'node:fs'; import {assertMlbFeed} from './public/baseball-live-core.mjs'; assertMlbFeed(JSON.parse(readFileSync('/tmp/mlb-before.json','utf8')));"
+          npm test
+      - name: Install pinned existing Worker tooling
+        run: npm install --no-save --package-lock=false wrangler@4.177.0
+      - name: Dry-run isolated Worker
+        run: ./node_modules/.bin/wrangler deploy --config workers/baseball-live/wrangler.toml --dry-run
+      - name: Update only existing MLB Worker without rotating keys or changing plan
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          ./node_modules/.bin/wrangler deploy --config workers/baseball-live/wrangler.toml --var MLB_FREE_PLAN_CONFIRMED:yes --keep-vars
+      - name: Confirm public scoreboard remains available (read-only)
+        run: |
+          curl --fail --silent --show-error --max-time 15 -o /tmp/mlb-after.json https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json
+          node --input-type=module -e "import {readFileSync} from 'node:fs'; import {assertMlbFeed} from './public/baseball-live-core.mjs'; const p=assertMlbFeed(JSON.parse(readFileSync('/tmp/mlb-after.json','utf8'))); console.log(JSON.stringify({state:p.state,observedAt:p.observedAt,seasonIndex:p.seasonIndex??null,rows:p.games.length}));"
+

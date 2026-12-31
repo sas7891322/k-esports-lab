@@ -1,0 +1,70 @@
+name: Arena Pulse licensed classic MLB and NBA history
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/classic-archives.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-classic-history
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download exact licensed source files
+        run: |
+          mkdir -p "$RUNNER_TEMP/classic"
+          cd "$RUNNER_TEMP/classic"
+          for stem in gl1871_99 gl1900_19 gl1920_39 gl1940_59 gl1960_69 gl1970_79 gl1980_89 gl1990_99 gl2000_09 glws gldv gllc glct; do
+            curl --fail --silent --show-error --max-time 60 --max-filesize 50000000 --proto '=https' -o "$stem.zip" "https://www.retrosheet.org/gamelogs/$stem.zip"
+          done
+          curl --fail --silent --show-error --max-time 30 --max-filesize 100000 --proto '=https' -o TEAMABR.TXT https://www.retrosheet.org/TEAMABR.TXT
+          if [ ! -f "$GITHUB_WORKSPACE/public/nba-classic-index.mjs" ]; then
+          curl --fail --silent --show-error --max-time 60 --max-filesize 30000000 --proto '=https' -o nbaallelo.csv https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/nba-elo/nbaallelo.csv
+          fi
+      - name: Import and validate independently licensed game facts
+        run: |
+          set +e
+          python3 scripts/mlb-classic-import.py "$RUNNER_TEMP/classic" public; mlb=$?
+          if [ -f public/nba-classic-index.mjs ]; then nba=0; else python3 scripts/nba-classic-import.py "$RUNNER_TEMP/classic/nbaallelo.csv" public; nba=$?; fi
+          set -e
+          if [ "$mlb" != 0 ]; then
+            echo "::warning::MLB source rejected; do not publish partial packets"
+            test -f public/mlb-classic-index.mjs || rm -f public/mlb-classic-[0-9]*.mjs
+          fi
+          if [ "$nba" != 0 ]; then
+            echo "::warning::NBA source rejected; do not publish partial packets"
+            test -f public/nba-classic-index.mjs || rm -f public/nba-classic-[0-9]*.mjs
+          fi
+          test "$mlb" = 0 || test "$nba" = 0
+          node --test tests/classic-archives.test.mjs
+          npm test
+      - name: Validate historical navigation on three screen widths
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-classic-archives.mjs
+      - name: Publish validated immutable season packets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f public/mlb-classic-index.mjs ]; then
+            git add -- public/mlb-classic-{1871..2009}.mjs public/mlb-classic-index.mjs
+          fi
+          if [ -f public/nba-classic-index.mjs ]; then
+            git add -- public/nba-classic-{1946..2014}.mjs public/nba-classic-index.mjs
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          test "$(git diff --cached --name-only | grep -vE '^public/(mlb|nba)-classic-([0-9]{4}|index)\.mjs$' || true)" = ""
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import licensed original historical baseball and basketball game facts'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/main

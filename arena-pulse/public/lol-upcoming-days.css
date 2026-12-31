@@ -1,0 +1,9 @@
+.lol-upcoming-days{background:#111b27;border:1px solid #304254;border-radius:10px;padding:12px;margin:10px 0;min-width:0;color:var(--text);overflow-wrap:anywhere}
+.lol-upcoming-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.lol-upcoming-heading span,.lol-upcoming-days p{font-size:.78rem;color:var(--muted);margin:5px 0 0}
+.lol-upcoming-days nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.lol-upcoming-days nav a{min-height:44px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:5px 2px;background:#172332;border:1px solid #405364;border-radius:7px;text-decoration:none;color:var(--text);gap:2px}
+.lol-upcoming-days nav a b{font-size:.83rem;white-space:nowrap}.lol-upcoming-days nav small{font-size:.69rem;color:var(--muted)}
+.lol-upcoming-days nav a[aria-current],.lol-upcoming-days nav a:focus-visible,.lol-upcoming-days nav a:hover{border-color:var(--lime);color:var(--lime)}
+.lol-upcoming-days p a{color:var(--lime)}
+@media(max-width:360px){.lol-upcoming-days nav{grid-template-columns:repeat(4,minmax(0,1fr))}}

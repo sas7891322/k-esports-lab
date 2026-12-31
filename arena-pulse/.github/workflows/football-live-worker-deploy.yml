@@ -1,0 +1,48 @@
+name: Arena Pulse football shared Worker - manual deployment
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: 'Confirmed Workers Free ($0) and existing GitHub Actions $0 overage stop'
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-football-worker-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && inputs.confirm_free == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check isolated configuration and tests
+        run: |
+          grep -Fx 'name = "arena-pulse-football-live"' workers/football-live/wrangler.toml
+          grep -Fx 'FOOTBALL_FREE_PLAN_CONFIRMED = "no"' workers/football-live/wrangler.toml
+          grep -Fx 'new_sqlite_classes = ["FootballBoard"]' workers/football-live/wrangler.toml
+          npm test
+      - name: Install pinned test and deployment tools without deployment credentials
+        run: npm install --no-save --package-lock=false wrangler@4.177.0 playwright@1.62.1
+      - name: Validate football mobile and desktop controls (mocked source)
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROMIUM_PATH"
+          node scripts/verify-football-mobile.mjs
+      - name: Dry run isolated Worker
+        run: ./node_modules/.bin/wrangler deploy --config workers/football-live/wrangler.toml --dry-run
+      - name: Deploy only football Worker on verified Free plan
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ARENA_PULSE_CF_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '0aab3dc16ed1d6cb6171cd2153ccfc55'
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo 'Missing scoped deploy token; no deployment performed'; exit 1; }
+          ./node_modules/.bin/wrangler deploy --config workers/football-live/wrangler.toml --var FOOTBALL_FREE_PLAN_CONFIRMED:yes

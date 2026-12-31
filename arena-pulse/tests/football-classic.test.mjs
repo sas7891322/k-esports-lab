@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFootballClassicIndex,readFootballClassicSeason,classicFootballYears} from '../public/football-classic-core.mjs';
+import {readDateGroup} from '../public/date-search-data.mjs';
+test('ten full source seasons, exactly 3800 unique English Premier League results',async()=>{const i=await readFootballClassicIndex();let count=0;for(const y of classicFootballYears){const p=await readFootballClassicSeason(y);count+=p.rows.length;assert.equal(i.seasons[y].count,380)}assert.equal(count,3800);const r=await readDateGroup('football','2000-08-19',{today:'2026-12-28'});assert.equal(r.state,'ready');assert.equal(r.rows.length,9);assert.ok(r.rows.every(x=>x.league==='英超'&&x.basis==='source'));assert.ok(r.rows.some(x=>x.left==='Charlton Athletic'&&x.score[0]===4&&x.score[1]===0));assert.match(r.href,/season=2000/);console.log('Verified all 3800 historical England results')});
