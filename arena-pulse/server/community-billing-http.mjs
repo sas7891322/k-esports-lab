@@ -2,7 +2,9 @@
 // provisioned independently; this path never accepts preview cookies or fixture IDs.
 import {neon} from '@neondatabase/serverless';
 import {getEcpayConfig} from '../../api/_lib/ecpay.js';
-import {digest,validToken} from './community-core.mjs';
+import {config as analystConfig,adapter as analystAdapter,decodeSession} from './analyst-neon-adapter.mjs';
+import {existingAnalystIdentity} from './community-legacy-bridge.mjs';
+import {digest,validToken,validPriceInput} from './community-core.mjs';
 import {makeProductionBilling} from './community-billing-production.mjs';
 import {parseCallback,productionBillingEnabled} from './community-billing-core.mjs';
 const ORIGIN='https://k-esports-lab.vercel.app';
@@ -32,6 +34,14 @@ export async function productionBillingRequest(req,env=process.env){
   if(!['GET','POST'].includes(req.method))return json({error:'METHOD_NOT_ALLOWED'},405);
   const site=req.headers.get('sec-fetch-site');if(site&&!['same-origin','none'].includes(site))return json({error:'ORIGIN_DENIED'},403);
   if(req.method==='POST'&&(req.headers.get('origin')!==ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??'')))return json({error:'ORIGIN_DENIED'},403);
+  if(req.method==='GET'&&a==='billing-prices')return json({plans:await q`SELECT months,amount_twd,revision FROM ap_billing.plans ORDER BY months`,recurring:false});
+  if(req.method==='POST'&&a==='billing-set-price'){
+   const actor=await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession});
+   if(!actor?.canManagePrices)return json({error:'FORBIDDEN'},403);
+   const b=JSON.parse(await read(req,4096));if(!validPriceInput(b))return json({error:'INVALID_INPUT'},400);
+   const r=(await q`SELECT ap_billing.set_plan(${actor.subject},${b.months},${b.amount},${b.revision}) AS ok`)[0];
+   return r?.ok?json({ok:true}):json({error:'PRICE_CONFLICT'},409);
+  }
   const mq=memberDb(env),member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
   if(req.method==='GET'&&a==='billing-history')return json({orders:await billing.history(member),activeUntil:await billing.activeUntil(member),recurring:false});
   if(req.method!=='POST')return json({error:'NOT_FOUND'},404);

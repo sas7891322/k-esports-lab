@@ -5,6 +5,18 @@ REVOKE ALL ON SCHEMA ap_billing FROM PUBLIC;
 CREATE TABLE ap_billing.legacy_claims(order_no text PRIMARY KEY,member_id uuid NOT NULL,match_id text NOT NULL,proof_hash text NOT NULL CHECK(length(proof_hash)=64),recovered boolean NOT NULL,claimed_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE ap_billing.plans(months integer PRIMARY KEY CHECK(months IN(1,3,12)),amount_twd integer CHECK(amount_twd BETWEEN 1 AND 100000),revision integer NOT NULL DEFAULT 0);
 INSERT INTO ap_billing.plans(months) VALUES(1),(3),(12);
+CREATE TABLE ap_billing.price_audit(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),actor text NOT NULL,months integer NOT NULL,old_amount integer,new_amount integer,revision integer NOT NULL,changed_at timestamptz NOT NULL DEFAULT now());
+CREATE FUNCTION ap_billing.set_plan(p_actor text,p_months integer,p_amount integer,p_revision integer) RETURNS boolean LANGUAGE plpgsql SET search_path=pg_catalog,ap_billing AS $$
+DECLARE r ap_billing.plans%ROWTYPE;
+BEGIN
+ IF p_actor IS NULL OR length(p_actor) NOT BETWEEN 1 AND 120 OR p_revision IS NULL OR p_revision<0 OR (p_amount IS NOT NULL AND p_amount NOT BETWEEN 1 AND 100000) THEN RETURN false; END IF;
+ SELECT * INTO r FROM ap_billing.plans WHERE months=p_months FOR UPDATE;
+ IF NOT FOUND OR r.revision<>p_revision THEN RETURN false; END IF;
+ IF r.amount_twd IS NOT DISTINCT FROM p_amount THEN RETURN true; END IF;
+ UPDATE ap_billing.plans SET amount_twd=p_amount,revision=revision+1 WHERE months=p_months;
+ INSERT INTO ap_billing.price_audit(actor,months,old_amount,new_amount,revision) VALUES(p_actor,p_months,r.amount_twd,p_amount,r.revision+1);
+ RETURN true;
+END $$;
 CREATE TABLE ap_billing.subscription_orders(order_no text PRIMARY KEY CHECK(order_no ~ '^AP[A-Z0-9]{18}$'),member_id uuid NOT NULL,months integer NOT NULL REFERENCES ap_billing.plans(months),amount_twd integer NOT NULL CHECK(amount_twd BETWEEN 1 AND 100000),revision integer NOT NULL,state text NOT NULL DEFAULT 'pending' CHECK(state IN('pending','paid')),created_at timestamptz NOT NULL DEFAULT now(),paid_at timestamptz,expires_at timestamptz,trade_no text UNIQUE,mac text,revoked_at timestamptz);
 CREATE INDEX ON ap_billing.subscription_orders(member_id,expires_at);
 CREATE FUNCTION ap_billing.valid_legacy(p_order text,p_match text,p_hash text,p_recovered boolean) RETURNS boolean LANGUAGE plpgsql STABLE SET search_path=pg_catalog,ap_billing,public AS $$
