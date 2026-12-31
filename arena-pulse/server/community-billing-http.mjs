@@ -1,0 +1,47 @@
+// Candidate production-only routing. Production community auth/session store must be
+// provisioned independently; this path never accepts preview cookies or fixture IDs.
+import {neon} from '@neondatabase/serverless';
+import {getEcpayConfig} from '../../api/_lib/ecpay.js';
+import {digest,validToken} from './community-core.mjs';
+import {makeProductionBilling} from './community-billing-production.mjs';
+import {parseCallback,productionBillingEnabled} from './community-billing-core.mjs';
+const ORIGIN='https://k-esports-lab.vercel.app';
+const COOKIE='__Host-ap-community';
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+const plain=(value,status=200)=>new Response(value,{status,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+async function read(req,max){const reader=req.body?.getReader();if(!reader)throw Error('INVALID_INPUT');let n=0,parts=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('INVALID_INPUT')}parts.push(value)}return Buffer.concat(parts,n).toString('utf8');}
+function memberDb(env){
+ const u=new URL(env.AP_COMMUNITY_PRODUCTION_DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||u.username!=='ap_community_production'||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.searchParams.get('sslmode')!=='require'||u.pathname!=='/neondb')throw Error('PRODUCTION_MEMBER_STORE_UNAVAILABLE');
+ return neon(u.toString(),{fetchOptions:{signal:AbortSignal.timeout(8000)}});
+}
+async function currentMember(req,q){
+ const token=(req.headers.get('cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
+ if(!validToken(token))return null;
+ const r=(await q`SELECT m.id FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0];
+ return r?{id:r.id,active:true,production:true}:null;
+}
+export async function productionBillingRequest(req,env=process.env){
+ const u=new URL(req.url),a=u.searchParams.get('action'),config=getEcpayConfig();
+ if(u.origin!==ORIGIN||!productionBillingEnabled(env,config)||!env.DATABASE_URL)return json({error:'NOT_FOUND'},404);
+ try{
+  const q=neon(env.DATABASE_URL,{fetchOptions:{signal:AbortSignal.timeout(8000)}}),billing=makeProductionBilling({q,env,config});
+  if(a==='billing-callback'){
+   if(req.method!=='POST'||!/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers.get('content-type')??''))return plain('0|Error',400);
+   const fields=parseCallback(await read(req,16384));return await billing.callback(fields)?plain('1|OK'):plain('0|Error',400);
+  }
+  if(!['GET','POST'].includes(req.method))return json({error:'METHOD_NOT_ALLOWED'},405);
+  const site=req.headers.get('sec-fetch-site');if(site&&!['same-origin','none'].includes(site))return json({error:'ORIGIN_DENIED'},403);
+  if(req.method==='POST'&&(req.headers.get('origin')!==ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??'')))return json({error:'ORIGIN_DENIED'},403);
+  const mq=memberDb(env),member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(req.method==='GET'&&a==='billing-history')return json({orders:await billing.history(member),activeUntil:await billing.activeUntil(member),recurring:false});
+  if(req.method!=='POST')return json({error:'NOT_FOUND'},404);
+  const b=JSON.parse(await read(req,4096));if(!b||typeof b!=='object'||Array.isArray(b))return json({error:'INVALID_INPUT'},400);
+  // Rate limit at the authenticated member boundary; no extra dependency.
+  const key=digest('production-billing:'+member.id);
+  const r=(await mq`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${key},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-interval '1 hour' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-interval '1 hour' THEN now() ELSE rl.window_start END RETURNING attempts`)[0];
+  if(!r||r.attempts>12)return json({error:'TRY_LATER'},429);
+  if(a==='billing-claim'&&Object.keys(b).sort().join(',')==='matchId,order,token')return await billing.claim(member,b)?json({ok:true}):json({error:'BIND_DENIED'},403);
+  if(a==='billing-checkout'&&Object.keys(b).sort().join(',')==='months,revision')return json(await billing.checkout(member,b.months,b.revision));
+  return json({error:'INVALID_INPUT'},400);
+ }catch{return a==='billing-callback'?plain('0|Error',503):json({error:'BILLING_UNAVAILABLE'},503);}
+}

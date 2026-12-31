@@ -1,3 +1,4 @@
+import {productionBillingRequest} from '../arena-pulse/server/community-billing-http.mjs';
 import {neon} from '@neondatabase/serverless';
 import {fetchFeed} from '../arena-pulse/public/nba-feed-core.mjs';
 import {collectRooms,realRoomChat} from '../arena-pulse/server/community-real-rooms.mjs';
@@ -10,6 +11,7 @@ const roomId=v=>typeof v==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(v);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export async function handler(req){
  const url=new URL(req.url),db=previewConfig(process.env),a=url.searchParams.get('action');
+ if(process.env.VERCEL_ENV==='production'&&['billing-callback','billing-claim','billing-history','billing-checkout'].includes(a))return productionBillingRequest(req);
  const host=process.env.VERCEL_URL,branch='k-esports-lab-git-arena-pulse-community-development-zk98.vercel.app';
  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='arena-pulse-community-development'||process.env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||process.env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab')return json({error:'NOT_FOUND'},404);
  if(![host,branch].includes(url.hostname))return json({error:'ORIGIN_DENIED'},403);
