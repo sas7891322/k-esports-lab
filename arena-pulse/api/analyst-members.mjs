@@ -33,6 +33,10 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
  return async function handler(req){
   const url=new URL(req.url),action=url.searchParams.get('action'),enabled=config(env);
   if(url.searchParams.getAll('action').length!==1||!actions.has(action))return json(404,{error:'NOT_FOUND'});
+  // A protected, immutable production deployment URL may verify public read-only
+  // history before the primary domain is promoted. Never allow member login or
+  // writes here; the existing formal origin remains mandatory for those actions.
+  const stagedPublicRead=!!enabled&&env.VERCEL_ENV==='production'&&typeof env.VERCEL_URL==='string'&&/^[a-z0-9-]+\.vercel\.app$/.test(env.VERCEL_URL)&&url.origin==='https://'+env.VERCEL_URL&&req.method==='GET'&&['direct-public-feed','direct-history'].includes(action);
   if(req.method==='GET'&&action==='status')return json(200,{enabled:!!enabled&&url.origin===enabled.origin,...(enabled?.recoveryEmail&&url.origin===enabled.origin?{recovery:true}:{})});
   if(action==='direct-auto-settlement'){
    if(!authorizedSettlementMachine(req,env,enabled?.origin)||[...url.searchParams.keys()].some(k=>!['action','_vercel_share'].includes(k))||url.searchParams.getAll('_vercel_share').length>1)return json(403,{error:'FORBIDDEN'});
@@ -50,7 +54,7 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
   // Same-origin POST + strict JSON, no CORS; allow address-bar navigation only for the deliberately public feed.
   const site=req.headers.get('sec-fetch-site');
   const publicNavigation=['direct-public-feed','direct-history'].includes(action)&&req.method==='GET'&&site==='none';
-  if(url.origin!==enabled.origin||(!isRead&&req.headers.get('origin')!==enabled.origin)||(site&&site!=='same-origin'&&!publicNavigation))return json(403,{error:'ORIGIN_DENIED'});
+  if((url.origin!==enabled.origin&&!stagedPublicRead)||(!isRead&&req.headers.get('origin')!==enabled.origin)||(site&&site!=='same-origin'&&!publicNavigation))return json(403,{error:'ORIGIN_DENIED'});
   try{
    if(action==='direct-public-feed'){
     // Preview hosting may use its own same-origin access cookie. The public feed never parses or uses an analyst session.
