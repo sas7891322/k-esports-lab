@@ -1,0 +1,22 @@
+name: Arena Pulse CPBL archive source validation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/baseball-cpbl-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-cpbl-history-probe
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read two release archives by published SHA-256, no keys
+        run: python3 scripts/probe-cpbl-baseball.py

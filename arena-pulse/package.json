@@ -1,0 +1,36 @@
+{
+  "name": "arena-pulse",
+  "private": true,
+  "version": "0.48.4-beta.48d",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "verify:rc-browser": "node scripts/verify-rc-browser.mjs",
+    "sync:nba": "node scripts/sync-nba.mjs",
+    "report:nba": "node scripts/report-nba.mjs",
+    "stage:nba": "node scripts/stage-nba-report.mjs",
+    "approve:nba": "node scripts/approve-nba.mjs",
+    "settle:nba": "node scripts/settle-nba.mjs",
+    "article:stage": "node scripts/article-review.mjs stage",
+    "article:approve": "node scripts/article-review.mjs approve",
+    "article:confirm": "node scripts/article-review.mjs confirm",
+    "dev": "python3 -m http.server 8000 --directory public",
+    "article:batch-stage": "node scripts/article-review.mjs batch-stage",
+    "article:batch-approve": "node scripts/article-review.mjs batch-approve",
+    "article:report": "node scripts/article-report.mjs",
+    "settlement:stage": "node scripts/settlement-review.mjs stage",
+    "settlement:approve": "node scripts/settlement-review.mjs approve",
+    "verify:team-ui": "node scripts/verify-team-ui.mjs",
+    "football:check": "node scripts/openfootball-sync.mjs",
+    "football:refresh": "node scripts/football-refresh.mjs",
+    "football:editor": "node scripts/football-editor.mjs",
+    "football:score-review": "node scripts/football-score-review.mjs",
+    "probe:nba-live": "node scripts/probe-nba-live.mjs",
+    "probe:nba-live-preview": "node scripts/probe-nba-live.mjs --preview",
+    "reconcile:nba-final": "node scripts/reconcile-nba-final.mjs",
+    "sync:nba-auto": "node scripts/nba-auto.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.0"
+  }
+}

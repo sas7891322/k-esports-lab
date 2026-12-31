@@ -1,0 +1,25 @@
+name: Arena Pulse MLB next season free source one-time probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/baseball-season-source-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-mlb-one-time-next-season-probe
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: One documented Free Games season GET; no retries
+        env:
+          MLB_FREE_CONFIRMED: 'yes'
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: node scripts/probe-mlb-season.mjs

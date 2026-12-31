@@ -1,0 +1,22 @@
+import {spawnSync} from 'node:child_process';
+import {readdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {analystDeploymentAllowed,KEL_PREVIEW_ORIGIN,KEL_PRODUCTION_ORIGIN} from '../arena-pulse/server/analyst-deployment-scope.mjs';
+const neutral={PATH:process.env.PATH||'',TZ:'UTC',LANG:'C.UTF-8',NODE_ENV:'test'};
+const root=process.cwd(),ap=resolve(root,'arena-pulse');
+const preview={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'arena-pulse-migration',VERCEL_GIT_REPO_OWNER:'sas7891322',VERCEL_GIT_REPO_SLUG:'k-esports-lab',AP_MEMBER_ORIGIN:KEL_PREVIEW_ORIGIN};
+assert.equal(analystDeploymentAllowed(preview),false);
+assert.equal(analystDeploymentAllowed({...preview,AP_KEL_MIGRATION_ENABLED:'true'}),true);
+assert.equal(analystDeploymentAllowed({...preview,AP_KEL_MIGRATION_ENABLED:'true',AP_MEMBER_ORIGIN:'https://wrong.invalid'}),false);
+const prod={...preview,VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'main',AP_MEMBER_ORIGIN:KEL_PRODUCTION_ORIGIN,AP_KEL_MIGRATION_ENABLED:'true'};
+assert.equal(analystDeploymentAllowed(prod),false);
+assert.equal(analystDeploymentAllowed({...prod,AP_KEL_PRODUCTION_APPROVED:'true'}),true);
+assert.equal(analystDeploymentAllowed({...prod,AP_KEL_PRODUCTION_APPROVED:'true',VERCEL_GIT_REPO_OWNER:'other'}),false);
+assert.equal(analystDeploymentAllowed({VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'analyst-center-development',VERCEL_GIT_REPO_SLUG:'k-esports-lab'}),false);
+function run(args,cwd){const r=spawnSync(process.execPath,args,{cwd,env:neutral,stdio:'inherit',timeout:180000});if(r.status!==0)throw Error('VERIFICATION_FAILED '+args[0]);}
+run(['--test',...readdirSync(resolve(ap,'tests')).filter(x=>x.endsWith('.test.mjs')).map(x=>'tests/'+x)],ap);
+run(['scripts/kel-ap-payment-rehearsal.mjs',root],root);
+run(['--test','scripts/kel-ap-preview-guard.test.mjs'],root);
+run(['scripts/kel-recovery-rehearsal.mjs'],root);
+console.log('KEL_AP_CANDIDATE_OFFLINE_VERIFICATION_PASS (no real payment or production database verification)');

@@ -1,0 +1,31 @@
+name: NBA Worker public backup mirror
+on:
+  schedule:
+    # Best-effort mirror only, six slots/day instead of the former eighteen.
+    # The independent Worker alarm performs actual history/score collection.
+    - cron: '37 0,3,7,11,15,19 * * *'
+  workflow_dispatch:
+    inputs:
+      confirm_free_mirror:
+        description: 'Confirm existing free Actions quota; mirror stored public Worker data, no provider requests'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-nba-free-test
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.confirm_free_mirror == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate and mirror stored Worker observations (zero provider calls)
+        env:
+          NBA_FEED_WRITE_TOKEN: ${{ secrets.NBA_FEED_WRITE_TOKEN }}
+        run: node scripts/nba-worker-mirror.mjs

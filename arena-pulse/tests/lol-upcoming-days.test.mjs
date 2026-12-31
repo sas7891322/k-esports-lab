@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {lolSeriesSnapshot as p} from '../public/lol-series-data.mjs';
+import {upcomingMatchDays,upcomingDaysMarkup} from '../public/lol-upcoming-days.mjs';
+const now=Date.parse('2026-12-27T16:00:00Z'),opts={today:'2026-12-28',now};
+const reviewed=p.matches.filter(g=>g.status==='scheduled'&&['LEC','CBLOL'].includes(g.league)&&g.date>='2027-01-16'&&g.date<='2027-02-22');
+const future=upcomingMatchDays(reviewed,opts);
+test('real upcoming Taiwan match dates group true fixtures, skip off days, preserve region counts',()=>{
+ assert.equal(future.totalMatches,new Set(reviewed.map(g=>g.id)).size);
+ assert.equal(future.totalDays,new Set(reviewed.map(g=>g.date)).size);
+ assert.ok(future.days.length<=7);
+ assert.deepEqual(future.days.map(x=>x.date),future.days.map(x=>x.date).sort());
+ const brazil=upcomingMatchDays(reviewed,{...opts,league:'CBLOL'});
+ assert.equal(brazil.totalMatches,reviewed.filter(g=>g.league==='CBLOL').length);
+ assert.equal(upcomingMatchDays(reviewed,{...opts,league:'LCS'}).totalMatches,0);
+ assert.equal(upcomingMatchDays(reviewed,{...opts,league:'CBLOL',from:'2027-01-25'}).totalMatches,reviewed.filter(g=>g.league==='CBLOL'&&g.date>='2027-01-25').length);
+});
+test('days cannot include final, stale scheduled, duplicate, or invalid/undated records',()=>{
+ const first={id:'test:fixture',league:'LEC',date:'2027-01-16',startUtc:'2027-01-15T16:00:00Z',status:'scheduled'};
+ const altered=[first,first,{...first,id:'final',status:'final'},{...first,id:'live',status:'live'},{...first,id:'undated',date:null},{...first,id:'bad',date:'2027-02-30'},{...first,id:'wrong',date:'2027-01-17'},{...first,id:'nan',startUtc:'bad'}];
+ assert.equal(upcomingMatchDays(altered,opts).totalMatches,1);
+ assert.equal(upcomingMatchDays(altered,{...opts,now:Date.parse(first.startUtc)+1000}).totalMatches,0);
+ assert.equal(upcomingMatchDays(altered,{...opts,from:'2027-02-30'}).totalMatches,0);
+});
+test('navigation uses actual date link, official stages are not synthetic match counts',()=>{
+ const href=date=>'/lol-schedule.html?date='+date;
+ const rows=[{id:'test:one',league:'CBLOL',date:'2027-01-24',startUtc:'2027-01-23T16:00:00Z',status:'scheduled'},{id:'test:two',league:'CBLOL',date:'2027-01-25',startUtc:'2027-01-24T16:00:00Z',status:'scheduled'}];
+ let html=upcomingDaysMarkup(rows,{...opts,league:'CBLOL',selected:'2027-01-24',href});
+ assert.match(html,/2 場 · 2 個日期/);
+ assert.match(html,/date=2027-01-24" aria-current="date"/);
+ assert.match(html,/date=2027-01-25/);
+ assert.doesNotMatch(html,/date=2027-01-26/);
+ html=upcomingDaysMarkup(rows,{...opts,league:'LCS',href});
+ assert.match(html,/尚未取得 LCS 後續逐場賽程/);
+ assert.match(html,/2027-01-23 ～ 2027-01-24（主辦單位日期）/);
+ assert.doesNotMatch(html,/class="lol-upcoming-heading"|date=2027-01-23/);
+ assert.match(upcomingDaysMarkup(rows,{...opts,league:'LCK',href}),/2027-lck-rulebook-update-announcement/);
+ assert.match(upcomingDaysMarkup(rows,{...opts,league:'LPL',href}),/5372387487124375/);
+ assert.equal(upcomingDaysMarkup(p.matches,{...opts,selected:'2026-11-04',href}),'');
+});

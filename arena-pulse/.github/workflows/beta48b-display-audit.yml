@@ -1,0 +1,35 @@
+name: Arena Pulse responsive display acceptance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta48b-display-audit.yml', 'scripts/verify-team-ui.mjs', 'scripts/verify-nba-seasons.mjs', 'scripts/verify-scoreboard-shared.mjs', 'public/scoreboard-*.mjs', 'public/scoreboard-shared.css', 'scripts/verify-lol-readycheck.mjs', 'public/lol-live*', 'public/lol-native-feed.mjs', 'public/lol-series-core.mjs', 'public/lol-secondary-*.mjs', 'scripts/lol-secondary*-sync.py', 'scripts/test-lol-secondary*-sync.py', 'tests/lol-secondary*.test.mjs', 'tests/beta31.test.mjs', 'public/lol-match-detail-core.mjs', 'tests/lol-match-detail.test.mjs', 'public/lol-schedule*', 'scripts/verify-lol-native.mjs', 'scripts/lol-series-sync.py', 'scripts/test-lol-series-sync.py', 'scripts/lol-history-sync.py', 'scripts/test-lol-history-sync.py', 'scripts/verify-lol-mobile.mjs', 'public/lol-calendar.mjs', 'public/lol-upcoming-days.*', 'tests/lol-upcoming-days.test.mjs', 'public/lol-fixture-evidence.mjs', 'public/lol-series-map-core.mjs', 'tests/lol-fixture-evidence.test.mjs', 'tests/lol-calendar-map.test.mjs', 'tests/lol-source.test.mjs', 'tests/lol-native-feed.test.mjs', 'vercel.json']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: |
+          npm test
+          python3 scripts/test-lol-series-sync.py
+          python3 scripts/test-lol-history-sync.py
+          python3 scripts/test-lol-secondary-sync.py
+          python3 scripts/test-lol-secondary-results-sync.py
+      - name: Install free browser test library
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Responsive browser test
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-lol-readycheck.mjs
+          node scripts/verify-lol-native.mjs
+          node scripts/verify-lol-mobile.mjs
+          node scripts/verify-scoreboard-shared.mjs
+          node scripts/verify-nba-seasons.mjs
+          npm run verify:team-ui

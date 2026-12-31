@@ -1,0 +1,24 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {collectNbaDay,providerDays} from '../core/nba-client.mjs';
+import {validateSnapshot,describeSnapshot} from '../public/snapshot.mjs';
+const date='2026-12-24',start=Date.parse('2026-12-24T04:00:00Z');
+const g=(id,datetime='2026-12-23T16:30:00Z',over={})=>({id,datetime,status_state:'scheduled',status:'7:00 pm ET',home_team:{id:1,full_name:'測試主隊'},visitor_team:{id:2,full_name:'測試客隊'},home_team_score:0,visitor_team_score:0,...over});
+const page=(data,cursor=null)=>({ok:true,json:async()=>({data,meta:{next_cursor:cursor}})});
+const base={date,key:'fake-test-token',confirmedFree:true,clock:()=>start,sleep:async()=>{}};
+test('three provider dates straddle Taipei day and year boundaries',()=>{assert.deepEqual(providerDays('2027-01-01'),['2026-12-31','2027-01-01','2027-01-02']);assert.throws(()=>providerDays('2026-02-30'))});
+test('no free confirmation or key means no request',async()=>{let calls=0;const fetcher=async()=>{calls++};await assert.rejects(collectNbaDay({...base,confirmedFree:false,fetcher}),/FREE_PLAN/);await assert.rejects(collectNbaDay({...base,key:'',fetcher}),/FREE_PLAN/);assert.equal(calls,0)});
+test('free-only endpoint pagination, 15-second interval, filter local date, dedupe',async()=>{let now=start;const calls=[],waits=[];const fetcher=async(url,opts)=>{calls.push({url,opts});return calls.length===1?page([g(1),g(2,'2026-12-24T16:00:00Z')],7):page([g(1),g(3,'2026-12-24T02:00:00Z',{status_state:'final',home_team_score:110,visitor_team_score:107})])};const snap=await collectNbaDay({...base,clock:()=>now,sleep:async ms=>{waits.push(ms);now+=ms},fetcher});
+ assert.equal(calls.length,2);assert.deepEqual(waits,[15000]);assert.equal(calls[0].url.origin,'https://api.balldontlie.io');assert.equal(calls[0].url.pathname,'/v1/games');assert.deepEqual(calls[0].url.searchParams.getAll('dates[]'),['2026-12-23','2026-12-24','2026-12-25']);assert.equal(calls[1].url.searchParams.get('cursor'),'7');assert.equal(calls[0].opts.redirect,'error');assert.equal(calls[0].opts.headers.Authorization,'fake-test-token');assert.ok(!calls[0].url.href.includes('fake-test-token'));assert.equal(snap.events.length,2);assert.equal(snap.events[0].demo,false);assert.equal(snap.events[0].homeScore,null);assert.equal(snap.events[1].homeScore,110);assert.equal(validateSnapshot(snap).date,date)});
+test('rate limit, missing pagination, network/authorization errors fail without retries',async()=>{for(const [response,error] of [[{ok:false,status:429},/RATE_LIMIT/],[{ok:false,status:401},/AUTH_OR_PLAN/],[{ok:true,json:async()=>({data:[]})},/INCOMPLETE_PAGINATION/]]){let n=0;await assert.rejects(collectNbaDay({...base,fetcher:async()=>{n++;return response}}),error);assert.equal(n,1)}await assert.rejects(collectNbaDay({...base,fetcher:async()=>{throw Error('fake-test-token')}}),{message:'NETWORK_ERROR'})});
+test('cursor loops and four-request limit reject partial snapshot',async()=>{let n=0,now=start;const timed={...base,clock:()=>now,sleep:async ms=>{now+=ms}};await assert.rejects(collectNbaDay({...timed,fetcher:async()=>{n++;return page([],2)}}),/CURSOR_LOOP/);assert.equal(n,2);n=0;await assert.rejects(collectNbaDay({...timed,fetcher:async()=>page([],++n)}),/PAGE_BUDGET/);assert.equal(n,4)});
+test('successful zero-game snapshot distinct from missing or stale',async()=>{const snap=validateSnapshot(await collectNbaDay({...base,fetcher:async()=>page([])}));assert.equal(snap.events.length,0);assert.equal(describeSnapshot(snap,date,start).kind,'snapshot');assert.equal(describeSnapshot(snap,date,start+900000).kind,'stale');assert.equal(describeSnapshot(snap,'2026-12-25',start).kind,'unavailable');assert.equal(describeSnapshot(null,date,start).kind,'unavailable')});
+test('test data and mixed-scope events rejected from publishable snapshot',async()=>{const snap=await collectNbaDay({...base,fetcher:async()=>page([g(1)])});assert.throws(()=>validateSnapshot({...snap,events:[{...snap.events[0],demo:true}]}));assert.throws(()=>validateSnapshot({...snap,events:[{...snap.events[0],source:'demo'}]}));assert.throws(()=>validateSnapshot({...snap,date:'2026-12-25'}));});
+test('provider terminal page omits cursor and provides page size',async()=>{
+ const terminal=data=>({ok:true,json:async()=>({data,meta:{per_page:100}})});
+ for(const data of [[],[g(1)]]){const snapshot=await collectNbaDay({...base,fetcher:async()=>terminal(data)});assert.equal(snapshot.events.length,data.length);assert.equal(snapshot.requests,1)}
+});
+test('missing terminal cursor rejects ambiguous full or malformed pages',async()=>{
+ for(const meta of [{},{per_page:0},{per_page:101},{per_page:1},{per_page:'100'}]){
+  await assert.rejects(collectNbaDay({...base,fetcher:async()=>({ok:true,json:async()=>({data:[g(1)],meta})})}),/INCOMPLETE_PAGINATION/);
+ }
+});

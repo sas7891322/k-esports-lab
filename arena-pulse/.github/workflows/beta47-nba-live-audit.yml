@@ -1,0 +1,42 @@
+name: Beta 47 - bounded NBA live preview audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta47-nba-live-audit.yml']
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: 'Existing permanent Free plan, $0 Actions overage stop and no other clients consuming quota'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-nba-free-test
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_free == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: npm test
+      - name: Two bounded read-only NBA free samples
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          NBA_FREE_PLAN_CONFIRMED: 'yes'
+        run: npm run probe:nba-live-preview
+      - name: Install free browser test library on release only
+        if: github.event_name == 'push'
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Responsive browser test on release only
+        if: github.event_name == 'push'
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          npm run verify:team-ui

@@ -1,0 +1,200 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "buildCommand": "npm test",
+  "headers": [
+    {
+      "source": "/((?!$|index\\.html$|lol-live\\.html$|analysts\\.html$|analyst-members\\.html$|analyst-accounts\\.html$).*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.nba.com/logos/nba/ https://www.mlbstatic.com/team-logos/ https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/ https://resources.premierleague.com/premierleague25/badges-alt/ https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png https://www.bundesliga.com/assets/clublogo/ https://media-sdp.legaseriea.it/clubLogos/ https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/ https://s3.eu-west-1.amazonaws.com/image.mpg/7f0c4f0c-37e4-411f-b765-fbe1b5f4732e https://am-a.akamaihd.net/image; font-src 'self'; connect-src https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/nba-scores.json https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-scores.json https://arena-pulse-nba-live.sas7891322.workers.dev/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-archive-status.json https://arena-pulse-nba-live.sas7891322.workers.dev/nba-clock-status.json https://arena-pulse-football-live.sas7891322.workers.dev/board/ https://arena-pulse-football-live.sas7891322.workers.dev/window/ https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json https://arena-pulse-baseball-live.sas7891322.workers.dev/day/ https://arena-pulse-baseball-live.sas7891322.workers.dev/month/ https://trixcity.lol/api/matches/upcoming.json https://trixcity.lol/api/matches/results.json; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/analysts.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.nba.com/logos/nba/ https://www.mlbstatic.com/team-logos/ https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/ https://resources.premierleague.com/premierleague25/badges-alt/ https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png https://www.bundesliga.com/assets/clublogo/ https://media-sdp.legaseriea.it/clubLogos/ https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/ https://s3.eu-west-1.amazonaws.com/image.mpg/7f0c4f0c-37e4-411f-b765-fbe1b5f4732e https://am-a.akamaihd.net/image; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/nba-scores.json https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-scores.json https://arena-pulse-nba-live.sas7891322.workers.dev/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-archive-status.json https://arena-pulse-nba-live.sas7891322.workers.dev/nba-clock-status.json https://arena-pulse-football-live.sas7891322.workers.dev/board/ https://arena-pulse-football-live.sas7891322.workers.dev/window/ https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json https://arena-pulse-baseball-live.sas7891322.workers.dev/day/ https://arena-pulse-baseball-live.sas7891322.workers.dev/month/ https://trixcity.lol/api/matches/upcoming.json https://trixcity.lol/api/matches/results.json; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/lol-live.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-src https://rdycheck.gg/embed/league-of-legends/league/; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/analyst-members.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/analyst-accounts.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.nba.com/logos/nba/ https://www.mlbstatic.com/team-logos/ https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/ https://resources.premierleague.com/premierleague25/badges-alt/ https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png https://www.bundesliga.com/assets/clublogo/ https://media-sdp.legaseriea.it/clubLogos/ https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/ https://s3.eu-west-1.amazonaws.com/image.mpg/7f0c4f0c-37e4-411f-b765-fbe1b5f4732e https://am-a.akamaihd.net/image; font-src 'self'; connect-src https://arena-pulse-git-analyst-center-development-zk98.vercel.app/api/analyst-members https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/nba-scores.json https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-scores.json https://arena-pulse-nba-live.sas7891322.workers.dev/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-archive-status.json https://arena-pulse-nba-live.sas7891322.workers.dev/nba-clock-status.json https://arena-pulse-football-live.sas7891322.workers.dev/board/ https://arena-pulse-football-live.sas7891322.workers.dev/window/ https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json https://arena-pulse-baseball-live.sas7891322.workers.dev/day/ https://arena-pulse-baseball-live.sas7891322.workers.dev/month/ https://trixcity.lol/api/matches/upcoming.json https://trixcity.lol/api/matches/results.json; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.nba.com/logos/nba/ https://www.mlbstatic.com/team-logos/ https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/ https://resources.premierleague.com/premierleague25/badges-alt/ https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png https://www.bundesliga.com/assets/clublogo/ https://media-sdp.legaseriea.it/clubLogos/ https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/ https://s3.eu-west-1.amazonaws.com/image.mpg/7f0c4f0c-37e4-411f-b765-fbe1b5f4732e https://am-a.akamaihd.net/image; font-src 'self'; connect-src https://arena-pulse-git-analyst-center-development-zk98.vercel.app/api/analyst-members https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/nba-scores.json https://raw.githubusercontent.com/sas7891322/arena-pulse-nba-feed/main/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-scores.json https://arena-pulse-nba-live.sas7891322.workers.dev/seasons/ https://arena-pulse-nba-live.sas7891322.workers.dev/nba-archive-status.json https://arena-pulse-nba-live.sas7891322.workers.dev/nba-clock-status.json https://arena-pulse-football-live.sas7891322.workers.dev/board/ https://arena-pulse-football-live.sas7891322.workers.dev/window/ https://arena-pulse-baseball-live.sas7891322.workers.dev/mlb-scores.json https://arena-pulse-baseball-live.sas7891322.workers.dev/day/ https://arena-pulse-baseball-live.sas7891322.workers.dev/month/ https://trixcity.lol/api/matches/upcoming.json https://trixcity.lol/api/matches/results.json; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "arena-pulse-zk98\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://arena-pulse-omega.vercel.app/:path*",
+      "permanent": false
+    }
+  ],
+  "functions": {
+    "api/analyst-members.mjs": {
+      "maxDuration": 30
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "schema": "nba-official-review-v1",
+  "date": "2026-12-26",
+  "recordUrl": "https://github.com/sas7891322/arena-pulse/actions/runs/51950747747",
+  "packet": {
+    "schema": "nba-live-preview-v1",
+    "kind": "provider-candidate",
+    "date": "2026-12-26",
+    "frames": [
+      {
+        "requestedAt": "2026-12-26T12:56:13.013Z",
+        "observedAt": "2026-12-26T12:56:13.253Z",
+        "rows": [
+          {
+            "id": "bdl-nba:21717864",
+            "home": "New York Knicks",
+            "away": "San Antonio Spurs",
+            "homeId": "20",
+            "awayId": "27",
+            "startAt": "2026-12-25T17:00:00.000Z",
+            "status": "final",
+            "homeScore": 91,
+            "awayScore": 93,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717865",
+            "home": "Boston Celtics",
+            "away": "Miami Heat",
+            "homeId": "2",
+            "awayId": "16",
+            "startAt": "2026-12-25T19:30:00.000Z",
+            "status": "final",
+            "homeScore": 131,
+            "awayScore": 85,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717866",
+            "home": "Los Angeles Lakers",
+            "away": "Philadelphia 76ers",
+            "homeId": "14",
+            "awayId": "23",
+            "startAt": "2026-12-25T22:00:00.000Z",
+            "status": "final",
+            "homeScore": 104,
+            "awayScore": 126,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717867",
+            "home": "Minnesota Timberwolves",
+            "away": "Oklahoma City Thunder",
+            "homeId": "18",
+            "awayId": "21",
+            "startAt": "2026-12-26T01:00:00.000Z",
+            "status": "final",
+            "homeScore": 107,
+            "awayScore": 114,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717868",
+            "home": "Golden State Warriors",
+            "away": "Denver Nuggets",
+            "homeId": "10",
+            "awayId": "8",
+            "startAt": "2026-12-26T03:30:00.000Z",
+            "status": "final",
+            "homeScore": 108,
+            "awayScore": 116,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          }
+        ]
+      },
+      {
+        "requestedAt": "2026-12-26T12:56:43.019Z",
+        "observedAt": "2026-12-26T12:56:43.145Z",
+        "rows": [
+          {
+            "id": "bdl-nba:21717864",
+            "home": "New York Knicks",
+            "away": "San Antonio Spurs",
+            "homeId": "20",
+            "awayId": "27",
+            "startAt": "2026-12-25T17:00:00.000Z",
+            "status": "final",
+            "homeScore": 91,
+            "awayScore": 93,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717865",
+            "home": "Boston Celtics",
+            "away": "Miami Heat",
+            "homeId": "2",
+            "awayId": "16",
+            "startAt": "2026-12-25T19:30:00.000Z",
+            "status": "final",
+            "homeScore": 131,
+            "awayScore": 85,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717866",
+            "home": "Los Angeles Lakers",
+            "away": "Philadelphia 76ers",
+            "homeId": "14",
+            "awayId": "23",
+            "startAt": "2026-12-25T22:00:00.000Z",
+            "status": "final",
+            "homeScore": 104,
+            "awayScore": 126,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717867",
+            "home": "Minnesota Timberwolves",
+            "away": "Oklahoma City Thunder",
+            "homeId": "18",
+            "awayId": "21",
+            "startAt": "2026-12-26T01:00:00.000Z",
+            "status": "final",
+            "homeScore": 107,
+            "awayScore": 114,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          },
+          {
+            "id": "bdl-nba:21717868",
+            "home": "Golden State Warriors",
+            "away": "Denver Nuggets",
+            "homeId": "10",
+            "awayId": "8",
+            "startAt": "2026-12-26T03:30:00.000Z",
+            "status": "final",
+            "homeScore": 108,
+            "awayScore": 116,
+            "period": 4,
+            "remaining": null,
+            "halftime": false
+          }
+        ]
+      }
+    ]
+  },
+  "official": [
+    {
+      "id": "bdl-nba:21717864",
+      "home": "New York Knicks",
+      "away": "San Antonio Spurs",
+      "homeScore": 91,
+      "awayScore": 93,
+      "status": "final",
+      "url": "https://www.nba.com/game/sas-vs-nyk-0022600010"
+    },
+    {
+      "id": "bdl-nba:21717865",
+      "home": "Boston Celtics",
+      "away": "Miami Heat",
+      "homeScore": 131,
+      "awayScore": 85,
+      "status": "final",
+      "url": "https://www.nba.com/game/mia-vs-bos-0022600011"
+    },
+    {
+      "id": "bdl-nba:21717866",
+      "home": "Los Angeles Lakers",
+      "away": "Philadelphia 76ers",
+      "homeScore": 104,
+      "awayScore": 126,
+      "status": "final",
+      "url": "https://www.nba.com/game/phi-vs-lal-0022600012/blueprint"
+    },
+    {
+      "id": "bdl-nba:21717867",
+      "home": "Minnesota Timberwolves",
+      "away": "Oklahoma City Thunder",
+      "homeScore": 107,
+      "awayScore": 114,
+      "status": "final",
+      "url": "https://www.nba.com/game/okc-vs-min-0022600013/blueprint"
+    },
+    {
+      "id": "bdl-nba:21717868",
+      "home": "Golden State Warriors",
+      "away": "Denver Nuggets",
+      "homeScore": 108,
+      "awayScore": 116,
+      "status": "final",
+      "url": "https://www.nba.com/game/0022600014?watchLive%5C="
+    }
+  ]
+}

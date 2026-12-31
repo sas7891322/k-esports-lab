@@ -1,0 +1,967 @@
+{
+  "season": "2026/27",
+  "verifiedDate": "2026-12-26",
+  "authorization": "unconfirmed",
+  "teams": [
+    {
+      "league": "英超",
+      "teamId": "football-pl-3",
+      "providerId": "3",
+      "abbreviation": "ARS",
+      "english": "Arsenal",
+      "zhTW": "兵工廠",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/3.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-7",
+      "providerId": "7",
+      "abbreviation": "AVL",
+      "english": "Aston Villa",
+      "zhTW": "阿斯頓維拉",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/7.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-91",
+      "providerId": "91",
+      "abbreviation": "BOU",
+      "english": "Bournemouth",
+      "zhTW": "伯恩茅斯",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/91.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-94",
+      "providerId": "94",
+      "abbreviation": "BRE",
+      "english": "Brentford",
+      "zhTW": "布倫特福德",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/94.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-36",
+      "providerId": "36",
+      "abbreviation": "BHA",
+      "english": "Brighton & Hove Albion",
+      "zhTW": "布萊頓",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/36.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-8",
+      "providerId": "8",
+      "abbreviation": "CHE",
+      "english": "Chelsea",
+      "zhTW": "切爾西",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/8.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-9",
+      "providerId": "9",
+      "abbreviation": "COV",
+      "english": "Coventry City",
+      "zhTW": "考文垂",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/9.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-31",
+      "providerId": "31",
+      "abbreviation": "CRY",
+      "english": "Crystal Palace",
+      "zhTW": "水晶宮",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/31.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-11",
+      "providerId": "11",
+      "abbreviation": "EVE",
+      "english": "Everton",
+      "zhTW": "艾佛頓",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/11.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-54",
+      "providerId": "54",
+      "abbreviation": "FUL",
+      "english": "Fulham",
+      "zhTW": "富勒姆",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/54.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-88",
+      "providerId": "88",
+      "abbreviation": "HUL",
+      "english": "Hull City",
+      "zhTW": "赫爾城",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/88.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-40",
+      "providerId": "40",
+      "abbreviation": "IPS",
+      "english": "Ipswich Town",
+      "zhTW": "伊普斯威奇",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/40.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-2",
+      "providerId": "2",
+      "abbreviation": "LEE",
+      "english": "Leeds United",
+      "zhTW": "里茲聯",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/2.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-14",
+      "providerId": "14",
+      "abbreviation": "LIV",
+      "english": "Liverpool",
+      "zhTW": "利物浦",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/14.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-43",
+      "providerId": "43",
+      "abbreviation": "MCI",
+      "english": "Manchester City",
+      "zhTW": "曼城",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/43.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-1",
+      "providerId": "1",
+      "abbreviation": "MUN",
+      "english": "Manchester United",
+      "zhTW": "曼聯",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/1.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-4",
+      "providerId": "4",
+      "abbreviation": "NEW",
+      "english": "Newcastle United",
+      "zhTW": "紐卡索聯",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/4.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-17",
+      "providerId": "17",
+      "abbreviation": "NFO",
+      "english": "Nottingham Forest",
+      "zhTW": "諾丁漢森林",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/17.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-56",
+      "providerId": "56",
+      "abbreviation": "SUN",
+      "english": "Sunderland",
+      "zhTW": "桑德蘭",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/56.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "英超",
+      "teamId": "football-pl-6",
+      "providerId": "6",
+      "abbreviation": "TOT",
+      "english": "Tottenham Hotspur",
+      "zhTW": "托特納姆熱刺",
+      "sourceUrl": "https://resources.premierleague.com/premierleague25/badges-alt/6.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-athletic-club",
+      "providerId": "athletic-club",
+      "abbreviation": "ATH",
+      "english": "Athletic Club",
+      "zhTW": "畢爾包競技",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 3
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-atletico-de-madrid",
+      "providerId": "atletico-de-madrid",
+      "abbreviation": "ATM",
+      "english": "Atlético de Madrid",
+      "zhTW": "馬德里競技",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 2
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-c-a-osasuna",
+      "providerId": "c-a-osasuna",
+      "abbreviation": "OSA",
+      "english": "CA Osasuna",
+      "zhTW": "奧薩蘇納",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 13
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-rc-celta",
+      "providerId": "rc-celta",
+      "abbreviation": "CEL",
+      "english": "RC Celta",
+      "zhTW": "塞爾塔",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 6
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-d-alaves",
+      "providerId": "d-alaves",
+      "abbreviation": "ALA",
+      "english": "Deportivo Alavés",
+      "zhTW": "阿拉維斯",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 21
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-elche-c-f",
+      "providerId": "elche-c-f",
+      "abbreviation": "ELC",
+      "english": "Elche CF",
+      "zhTW": "艾爾切",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 7
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-fc-barcelona",
+      "providerId": "fc-barcelona",
+      "abbreviation": "BAR",
+      "english": "FC Barcelona",
+      "zhTW": "巴塞隆納",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 4
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-getafe-cf",
+      "providerId": "getafe-cf",
+      "abbreviation": "GET",
+      "english": "Getafe CF",
+      "zhTW": "赫塔費",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 9
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-levante-ud",
+      "providerId": "levante-ud",
+      "abbreviation": "LEV",
+      "english": "Levante UD",
+      "zhTW": "萊萬特",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 11
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-malaga-cf",
+      "providerId": "malaga-cf",
+      "abbreviation": "MAL",
+      "english": "Málaga CF",
+      "zhTW": "馬拉加",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 12
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-r-racing-club",
+      "providerId": "r-racing-club",
+      "abbreviation": "RAC",
+      "english": "Racing Club",
+      "zhTW": "桑坦德競技",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 32
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-rayo-vallecano",
+      "providerId": "rayo-vallecano",
+      "abbreviation": "RAY",
+      "english": "Rayo Vallecano",
+      "zhTW": "巴列卡諾",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 14
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-rc-deportivo",
+      "providerId": "rc-deportivo",
+      "abbreviation": "DEP",
+      "english": "RC Deportivo",
+      "zhTW": "拉科魯尼亞",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 23
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-rcd-espanyol",
+      "providerId": "rcd-espanyol",
+      "abbreviation": "ESP",
+      "english": "RCD Espanyol",
+      "zhTW": "西班牙人",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 8
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-real-betis",
+      "providerId": "real-betis",
+      "abbreviation": "BET",
+      "english": "Real Betis",
+      "zhTW": "皇家貝提斯",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 5
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-real-madrid",
+      "providerId": "real-madrid",
+      "abbreviation": "RMA",
+      "english": "Real Madrid",
+      "zhTW": "皇家馬德里",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 15
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-real-sociedad",
+      "providerId": "real-sociedad",
+      "abbreviation": "RSO",
+      "english": "Real Sociedad",
+      "zhTW": "皇家社會",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 16
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-sevilla-fc",
+      "providerId": "sevilla-fc",
+      "abbreviation": "SEV",
+      "english": "Sevilla FC",
+      "zhTW": "塞維亞",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 17
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-valencia-cf",
+      "providerId": "valencia-cf",
+      "abbreviation": "VAL",
+      "english": "Valencia CF",
+      "zhTW": "瓦倫西亞",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 18
+    },
+    {
+      "league": "西甲",
+      "teamId": "football-es-villarreal-cf",
+      "providerId": "villarreal-cf",
+      "abbreviation": "VIL",
+      "english": "Villarreal CF",
+      "zhTW": "比利亞雷亞爾",
+      "sourceUrl": "https://assets.laliga.com/assets/sprites/shield-sprite1789559823.png",
+      "spriteCell": 20
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000G",
+      "providerId": "00000G",
+      "abbreviation": "FCB",
+      "english": "FC Bayern München",
+      "zhTW": "拜仁慕尼黑",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000G.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000007",
+      "providerId": "000007",
+      "abbreviation": "BVB",
+      "english": "Borussia Dortmund",
+      "zhTW": "多特蒙德",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000007.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000017",
+      "providerId": "000017",
+      "abbreviation": "RBL",
+      "english": "RB Leipzig",
+      "zhTW": "RB 萊比錫",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000017.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000D",
+      "providerId": "00000D",
+      "abbreviation": "VFB",
+      "english": "VfB Stuttgart",
+      "zhTW": "斯圖加特",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000D.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000002",
+      "providerId": "000002",
+      "abbreviation": "TSG",
+      "english": "TSG Hoffenheim",
+      "zhTW": "霍芬海姆",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000002.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000B",
+      "providerId": "00000B",
+      "abbreviation": "B04",
+      "english": "Bayer 04 Leverkusen",
+      "zhTW": "勒沃庫森",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000B.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000A",
+      "providerId": "00000A",
+      "abbreviation": "SCF",
+      "english": "SC Freiburg",
+      "zhTW": "弗萊堡",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000A.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000F",
+      "providerId": "00000F",
+      "abbreviation": "SGE",
+      "english": "Eintracht Frankfurt",
+      "zhTW": "法蘭克福",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000F.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000010",
+      "providerId": "000010",
+      "abbreviation": "FCA",
+      "english": "FC Augsburg",
+      "zhTW": "奧格斯堡",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000010.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000006",
+      "providerId": "000006",
+      "abbreviation": "M05",
+      "english": "1. FSV Mainz 05",
+      "zhTW": "美因茨",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000006.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000V",
+      "providerId": "00000V",
+      "abbreviation": "FCU",
+      "english": "1. FC Union Berlin",
+      "zhTW": "柏林聯",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000V.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000004",
+      "providerId": "000004",
+      "abbreviation": "BMG",
+      "english": "Borussia Mönchengladbach",
+      "zhTW": "門興格拉德巴赫",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000004.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000C",
+      "providerId": "00000C",
+      "abbreviation": "HSV",
+      "english": "Hamburger SV",
+      "zhTW": "漢堡",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000C.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000008",
+      "providerId": "000008",
+      "abbreviation": "KOE",
+      "english": "1. FC Köln",
+      "zhTW": "科隆",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000008.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000E",
+      "providerId": "00000E",
+      "abbreviation": "SVW",
+      "english": "SV Werder Bremen",
+      "zhTW": "雲達不萊梅",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000E.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000009",
+      "providerId": "000009",
+      "abbreviation": "S04",
+      "english": "FC Schalke 04",
+      "zhTW": "沙爾克04",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000009.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-000N6L",
+      "providerId": "000N6L",
+      "abbreviation": "SVE",
+      "english": "SV Elversberg",
+      "zhTW": "埃爾弗斯堡",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-000N6L.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "德甲",
+      "teamId": "football-de-00000L",
+      "providerId": "00000L",
+      "abbreviation": "SCP",
+      "english": "SC Paderborn 07",
+      "zhTW": "帕德博恩",
+      "sourceUrl": "https://www.bundesliga.com/assets/clublogo/DFL-CLU-00000L.svg",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-b5846a2413804c2e8cab8b773b18370a",
+      "providerId": "b5846a2413804c2e8cab8b773b18370a",
+      "abbreviation": "ATA",
+      "english": "Atalanta",
+      "zhTW": "亞特蘭大",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/b5846a2413804c2e8cab8b773b18370a.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-4af71b35aab34ad5a7d06148abe66ad6",
+      "providerId": "4af71b35aab34ad5a7d06148abe66ad6",
+      "abbreviation": "BOL",
+      "english": "Bologna",
+      "zhTW": "波隆那",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/4af71b35aab34ad5a7d06148abe66ad6.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-25aecd0eda3e4453aabd9a9d5e7fba0d",
+      "providerId": "25aecd0eda3e4453aabd9a9d5e7fba0d",
+      "abbreviation": "CAG",
+      "english": "Cagliari",
+      "zhTW": "卡利亞里",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/25aecd0eda3e4453aabd9a9d5e7fba0d.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-367e70bf50b346209f8a0f16429850cb",
+      "providerId": "367e70bf50b346209f8a0f16429850cb",
+      "abbreviation": "COM",
+      "english": "Como",
+      "zhTW": "科莫",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/367e70bf50b346209f8a0f16429850cb.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-5bce12d5bd864c2297695d970f92576d",
+      "providerId": "5bce12d5bd864c2297695d970f92576d",
+      "abbreviation": "FIO",
+      "english": "Fiorentina",
+      "zhTW": "佛羅倫斯",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/5bce12d5bd864c2297695d970f92576d.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-b283fcc0aeda401bb081fcd764e290db",
+      "providerId": "b283fcc0aeda401bb081fcd764e290db",
+      "abbreviation": "FRO",
+      "english": "Frosinone",
+      "zhTW": "弗羅西諾內",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/b283fcc0aeda401bb081fcd764e290db.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-8c7aa94d22f44738951748e2ccdf319a",
+      "providerId": "8c7aa94d22f44738951748e2ccdf319a",
+      "abbreviation": "GEN",
+      "english": "Genoa",
+      "zhTW": "熱那亞",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/8c7aa94d22f44738951748e2ccdf319a.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-b7421caff23448c49134fa4f9095ee09",
+      "providerId": "b7421caff23448c49134fa4f9095ee09",
+      "abbreviation": "INT",
+      "english": "Inter",
+      "zhTW": "國際米蘭",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/b7421caff23448c49134fa4f9095ee09.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-0ae9210dce6f4f9b9d50aeeb19b0d371",
+      "providerId": "0ae9210dce6f4f9b9d50aeeb19b0d371",
+      "abbreviation": "JUV",
+      "english": "Juventus",
+      "zhTW": "尤文圖斯",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/0ae9210dce6f4f9b9d50aeeb19b0d371.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-fe6490f2b16e45be9956a1cd04aaf3a2",
+      "providerId": "fe6490f2b16e45be9956a1cd04aaf3a2",
+      "abbreviation": "LAZ",
+      "english": "Lazio",
+      "zhTW": "拉齊奧",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/fe6490f2b16e45be9956a1cd04aaf3a2.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-ced7bf0df3a140dfa48138311122133b",
+      "providerId": "ced7bf0df3a140dfa48138311122133b",
+      "abbreviation": "LEC",
+      "english": "Lecce",
+      "zhTW": "萊切",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/ced7bf0df3a140dfa48138311122133b.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-d0867ddf777c41789ca282b8276002b0",
+      "providerId": "d0867ddf777c41789ca282b8276002b0",
+      "abbreviation": "MIL",
+      "english": "AC Milan",
+      "zhTW": "AC 米蘭",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/d0867ddf777c41789ca282b8276002b0.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-9ba470f39580450fac7654956ba574fa",
+      "providerId": "9ba470f39580450fac7654956ba574fa",
+      "abbreviation": "MON",
+      "english": "Monza",
+      "zhTW": "蒙扎",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/9ba470f39580450fac7654956ba574fa.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-f791dab8f0e4449e9884dd8dbd42dbcc",
+      "providerId": "f791dab8f0e4449e9884dd8dbd42dbcc",
+      "abbreviation": "NAP",
+      "english": "Napoli",
+      "zhTW": "拿坡里",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/f791dab8f0e4449e9884dd8dbd42dbcc.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-3294993c79b14d918ccdc78da0fb90c5",
+      "providerId": "3294993c79b14d918ccdc78da0fb90c5",
+      "abbreviation": "PAR",
+      "english": "Parma",
+      "zhTW": "帕爾馬",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/3294993c79b14d918ccdc78da0fb90c5.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-8ddc09c1aa73448da2dff953edd95d82",
+      "providerId": "8ddc09c1aa73448da2dff953edd95d82",
+      "abbreviation": "ROM",
+      "english": "Roma",
+      "zhTW": "羅馬",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/8ddc09c1aa73448da2dff953edd95d82.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-b70390ba4e3c4bc2947a37617d53e8a3",
+      "providerId": "b70390ba4e3c4bc2947a37617d53e8a3",
+      "abbreviation": "SAS",
+      "english": "Sassuolo",
+      "zhTW": "薩索羅",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/b70390ba4e3c4bc2947a37617d53e8a3.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-a55dcc2058e94976b572262fc564a74c",
+      "providerId": "a55dcc2058e94976b572262fc564a74c",
+      "abbreviation": "TOR",
+      "english": "Torino",
+      "zhTW": "杜林",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/a55dcc2058e94976b572262fc564a74c.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-630b1e3631db42498d1b7bc94595c5e0",
+      "providerId": "630b1e3631db42498d1b7bc94595c5e0",
+      "abbreviation": "UDI",
+      "english": "Udinese",
+      "zhTW": "烏迪內斯",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/630b1e3631db42498d1b7bc94595c5e0.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "義甲",
+      "teamId": "football-it-a28236708d214df3a2e2e04ceb7e5c54",
+      "providerId": "a28236708d214df3a2e2e04ceb7e5c54",
+      "abbreviation": "VEN",
+      "english": "Venezia",
+      "zhTW": "威尼斯",
+      "sourceUrl": "https://media-sdp.legaseriea.it/clubLogos/a28236708d214df3a2e2e04ceb7e5c54.webp",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-13",
+      "providerId": "13",
+      "abbreviation": "PSG",
+      "english": "Paris Saint-Germain",
+      "zhTW": "巴黎聖日耳曼",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_13_128x128_71452974055596a4cdae24a2112ead57.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-1",
+      "providerId": "1",
+      "abbreviation": "OM",
+      "english": "Olympique de Marseille",
+      "zhTW": "馬賽",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2025_1_1_128x128_0c05c0138f105c2fb1632d16a6e5a9e8.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-90",
+      "providerId": "90",
+      "abbreviation": "PFC",
+      "english": "Paris FC",
+      "zhTW": "巴黎FC",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2026_1_90_128x128_dc9d2c4c7ba86ab318ff003c7a65cbf0.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-159",
+      "providerId": "159",
+      "abbreviation": "OL",
+      "english": "Olympique Lyonnais",
+      "zhTW": "里昂",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_159_128x128_019eb4a1eab9b4c9b89829cbcbbeb1de.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-9",
+      "providerId": "9",
+      "abbreviation": "ASM",
+      "english": "AS Monaco",
+      "zhTW": "摩納哥",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_9_128x128_486e4b383509816f94f5ab9269a14449.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-14",
+      "providerId": "14",
+      "abbreviation": "REN",
+      "english": "Stade Rennais",
+      "zhTW": "雷恩",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_14_128x128_e7371f8a913a19713876abf7cb92e131.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-158",
+      "providerId": "158",
+      "abbreviation": "LOSC",
+      "english": "LOSC Lille",
+      "zhTW": "里爾",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_158_128x128_7bf9576cddda33d2c1ebd966f44779d3.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-7",
+      "providerId": "7",
+      "abbreviation": "FCL",
+      "english": "FC Lorient",
+      "zhTW": "洛里昂",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_7_128x128_3d6b3608abb5b1dfa14a5e0c138c6c9d.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-44",
+      "providerId": "44",
+      "abbreviation": "BRE",
+      "english": "Stade Brestois",
+      "zhTW": "布雷斯特",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_44_128x128_6e80f6db6cec2117be34cd65ab9edbd1.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-6",
+      "providerId": "6",
+      "abbreviation": "RCL",
+      "english": "RC Lens",
+      "zhTW": "朗斯",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2026_1_6_128x128_0c59b9fd66a5c5256756a19fba1239ee.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-30",
+      "providerId": "30",
+      "abbreviation": "NIC",
+      "english": "OGC Nice",
+      "zhTW": "尼斯",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_30_128x128_eb33f30ec2a8dfbebe1f8d5b49149451.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-16",
+      "providerId": "16",
+      "abbreviation": "TFC",
+      "english": "Toulouse FC",
+      "zhTW": "圖盧茲",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_16_128x128_a5add8c2d780e5d231b1b2732e313eeb.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-26",
+      "providerId": "26",
+      "abbreviation": "LMF",
+      "english": "Le Mans FC",
+      "zhTW": "勒芒",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/7f0c4f0c-37e4-411f-b765-fbe1b5f4732e",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-33",
+      "providerId": "33",
+      "abbreviation": "EST",
+      "english": "Troyes",
+      "zhTW": "特魯瓦",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_4_33_128x128_fda89ec63ce6cd3429cf0d4c366bddee.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-15",
+      "providerId": "15",
+      "abbreviation": "RCS",
+      "english": "RC Strasbourg",
+      "zhTW": "史特拉斯堡",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_15_128x128_b0690caabe8c7f44215d7664eed973b4.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-2",
+      "providerId": "2",
+      "abbreviation": "AJA",
+      "english": "AJ Auxerre",
+      "zhTW": "歐塞爾",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_4_2_128x128_f25b3b461b1ed57875618ac6f3ea96e8.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-37",
+      "providerId": "37",
+      "abbreviation": "SCO",
+      "english": "Angers SCO",
+      "zhTW": "昂熱",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_4_37_128x128_22f933b61100266bf7f510aad9b5ad28.png",
+      "spriteCell": null
+    },
+    {
+      "league": "法甲",
+      "teamId": "football-fr-5",
+      "providerId": "5",
+      "abbreviation": "HAC",
+      "english": "Le Havre AC",
+      "zhTW": "勒哈佛",
+      "sourceUrl": "https://s3.eu-west-1.amazonaws.com/image.mpg/assets/clubs/logo/2023_1_5_128x128_08ea6f21e63bbc926a6b2e99a54d66b9.png",
+      "spriteCell": null
+    }
+  ]
+}

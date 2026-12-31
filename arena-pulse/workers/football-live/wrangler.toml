@@ -1,0 +1,22 @@
+name = "arena-pulse-football-live"
+main = "worker.mjs"
+compatibility_date = "2026-12-27"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FOOTBALL_FREE_PLAN_CONFIRMED = "no"
+
+[[durable_objects.bindings]]
+name = "FOOTBALL_BOARD"
+class_name = "FootballBoard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["FootballBoard"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = false

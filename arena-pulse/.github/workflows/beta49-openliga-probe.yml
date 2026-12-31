@@ -1,0 +1,26 @@
+name: Beta 49 - OpenLigaDB bounded football source probe
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta49-openliga-probe.yml', 'core/openliga-probe.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-football-openliga-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline validation
+        run: node --test tests/beta49.test.mjs
+      - name: One catalog request and up to five one-time season checks
+        env:
+          OPENLIGA_FREE_CONFIRMED: 'yes'
+        run: node scripts/probe-openliga.mjs

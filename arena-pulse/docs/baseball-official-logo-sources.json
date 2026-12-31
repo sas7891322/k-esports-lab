@@ -1,0 +1,334 @@
+{
+  "date": "2026-12-26",
+  "sources": {
+    "MLB": "https://www.mlb.com/team",
+    "CPBL": "https://www.tsghawks.com/"
+  },
+  "permission": "unverified; user requested direct reference on isolated test site",
+  "rows": [
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-109",
+      "providerId": "109",
+      "abbreviation": "AZ",
+      "english": "Arizona Diamondbacks",
+      "zhTW": "亞利桑那響尾蛇",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/109.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-133",
+      "providerId": "133",
+      "abbreviation": "ATH",
+      "english": "Athletics",
+      "zhTW": "運動家",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/133.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-144",
+      "providerId": "144",
+      "abbreviation": "ATL",
+      "english": "Atlanta Braves",
+      "zhTW": "亞特蘭大勇士",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/144.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-110",
+      "providerId": "110",
+      "abbreviation": "BAL",
+      "english": "Baltimore Orioles",
+      "zhTW": "巴爾的摩金鶯",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/110.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-111",
+      "providerId": "111",
+      "abbreviation": "BOS",
+      "english": "Boston Red Sox",
+      "zhTW": "波士頓紅襪",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/111.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-112",
+      "providerId": "112",
+      "abbreviation": "CHC",
+      "english": "Chicago Cubs",
+      "zhTW": "芝加哥小熊",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/112.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-145",
+      "providerId": "145",
+      "abbreviation": "CWS",
+      "english": "Chicago White Sox",
+      "zhTW": "芝加哥白襪",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/145.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-113",
+      "providerId": "113",
+      "abbreviation": "CIN",
+      "english": "Cincinnati Reds",
+      "zhTW": "辛辛那提紅人",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/113.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-114",
+      "providerId": "114",
+      "abbreviation": "CLE",
+      "english": "Cleveland Guardians",
+      "zhTW": "克里夫蘭守護者",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/114.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-115",
+      "providerId": "115",
+      "abbreviation": "COL",
+      "english": "Colorado Rockies",
+      "zhTW": "科羅拉多落磯",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/115.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-116",
+      "providerId": "116",
+      "abbreviation": "DET",
+      "english": "Detroit Tigers",
+      "zhTW": "底特律老虎",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/116.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-117",
+      "providerId": "117",
+      "abbreviation": "HOU",
+      "english": "Houston Astros",
+      "zhTW": "休士頓太空人",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-primary-on-light/117.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-118",
+      "providerId": "118",
+      "abbreviation": "KC",
+      "english": "Kansas City Royals",
+      "zhTW": "堪薩斯市皇家",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/118.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-108",
+      "providerId": "108",
+      "abbreviation": "LAA",
+      "english": "Los Angeles Angels",
+      "zhTW": "洛杉磯天使",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/108.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-119",
+      "providerId": "119",
+      "abbreviation": "LAD",
+      "english": "Los Angeles Dodgers",
+      "zhTW": "洛杉磯道奇",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/119.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-146",
+      "providerId": "146",
+      "abbreviation": "MIA",
+      "english": "Miami Marlins",
+      "zhTW": "邁阿密馬林魚",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/146.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-158",
+      "providerId": "158",
+      "abbreviation": "MIL",
+      "english": "Milwaukee Brewers",
+      "zhTW": "密爾瓦基釀酒人",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/158.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-142",
+      "providerId": "142",
+      "abbreviation": "MIN",
+      "english": "Minnesota Twins",
+      "zhTW": "明尼蘇達雙城",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/142.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-121",
+      "providerId": "121",
+      "abbreviation": "NYM",
+      "english": "New York Mets",
+      "zhTW": "紐約大都會",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/121.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-147",
+      "providerId": "147",
+      "abbreviation": "NYY",
+      "english": "New York Yankees",
+      "zhTW": "紐約洋基",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/147.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-143",
+      "providerId": "143",
+      "abbreviation": "PHI",
+      "english": "Philadelphia Phillies",
+      "zhTW": "費城費城人",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/143.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-134",
+      "providerId": "134",
+      "abbreviation": "PIT",
+      "english": "Pittsburgh Pirates",
+      "zhTW": "匹茲堡海盜",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/134.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-135",
+      "providerId": "135",
+      "abbreviation": "SD",
+      "english": "San Diego Padres",
+      "zhTW": "聖地牙哥教士",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/135.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-137",
+      "providerId": "137",
+      "abbreviation": "SF",
+      "english": "San Francisco Giants",
+      "zhTW": "舊金山巨人",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/137.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-136",
+      "providerId": "136",
+      "abbreviation": "SEA",
+      "english": "Seattle Mariners",
+      "zhTW": "西雅圖水手",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-primary-on-light/136.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-138",
+      "providerId": "138",
+      "abbreviation": "STL",
+      "english": "St. Louis Cardinals",
+      "zhTW": "聖路易紅雀",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/138.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-139",
+      "providerId": "139",
+      "abbreviation": "TB",
+      "english": "Tampa Bay Rays",
+      "zhTW": "坦帕灣光芒",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/139.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-140",
+      "providerId": "140",
+      "abbreviation": "TEX",
+      "english": "Texas Rangers",
+      "zhTW": "德州遊騎兵",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/140.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-141",
+      "providerId": "141",
+      "abbreviation": "TOR",
+      "english": "Toronto Blue Jays",
+      "zhTW": "多倫多藍鳥",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/141.svg"
+    },
+    {
+      "league": "MLB",
+      "teamId": "mlb-team-120",
+      "providerId": "120",
+      "abbreviation": "WSH",
+      "english": "Washington Nationals",
+      "zhTW": "華盛頓國民",
+      "sourceUrl": "https://www.mlbstatic.com/team-logos/team-cap-on-light/120.svg"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-ACN",
+      "providerId": "ACN",
+      "abbreviation": "兄弟",
+      "english": "CTBC Brothers",
+      "zhTW": "中信兄弟",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Brothers.png"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-ADD",
+      "providerId": "ADD",
+      "abbreviation": "統一",
+      "english": "Uni-President 7-ELEVEN Lions",
+      "zhTW": "統一7-ELEVEn獅",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Lions.png"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-AJL",
+      "providerId": "AJL",
+      "abbreviation": "樂天",
+      "english": "Rakuten Monkeys",
+      "zhTW": "樂天桃猿",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Monkeys.png"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-AEO",
+      "providerId": "AEO",
+      "abbreviation": "富邦",
+      "english": "Fubon Guardians",
+      "zhTW": "富邦悍將",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Guardians.png"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-AAA",
+      "providerId": "AAA",
+      "abbreviation": "味全",
+      "english": "Wei Chuan Dragons",
+      "zhTW": "味全龍",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Dragons.png"
+    },
+    {
+      "league": "CPBL",
+      "teamId": "cpbl-team-AKP",
+      "providerId": "AKP",
+      "abbreviation": "台鋼",
+      "english": "TSG Hawks",
+      "zhTW": "台鋼雄鷹",
+      "sourceUrl": "https://www.tsghawks.com/wp-content/plugins/th-game-schedule/assets/img/Hawks.png"
+    }
+  ]
+}

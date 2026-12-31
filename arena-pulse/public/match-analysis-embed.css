@@ -1,0 +1,25 @@
+.match-analysis-embed{text-align:left}
+.match-analysis-embed h2{margin:0 0 12px;text-align:left}
+.match-analysis-embed .match-analysis-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start;margin:12px 0}
+.match-analysis-embed .match-author-card{min-width:0;background:#101a24;border:1px solid #304052;border-radius:10px;overflow:hidden}
+.match-analysis-embed .match-author-summary{display:grid;gap:6px;position:relative;list-style:none;min-height:75px;padding:12px 24px 12px 12px;cursor:pointer;box-sizing:border-box;align-content:center}
+.match-analysis-embed .match-author-summary::-webkit-details-marker{display:none}
+.match-analysis-embed .match-author-summary::after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:21px;color:#a6b8c9}
+.match-analysis-embed .match-author-card[open] .match-author-summary::after{transform:translateY(-50%) rotate(-90deg)}
+.match-analysis-embed .match-author-name{font-size:15px;overflow-wrap:anywhere;line-height:1.35}
+.match-analysis-embed .match-author-count{font-size:12px;color:#b9d96d}
+.match-analysis-embed .match-author-summary:focus-visible{outline:2px solid #b5eb67;outline-offset:-3px}
+.match-analysis-embed .match-author-content{padding:0 12px 12px;overflow-wrap:anywhere}
+.match-analysis-embed .match-author-title{margin:8px 0;font-size:14px;text-align:left}
+.match-analysis-embed .match-author-pick{border-top:1px solid #304052;padding:10px 0;display:grid;gap:4px;text-align:left}
+.match-analysis-embed .match-author-market{font-size:12px;color:#aab9c9}
+.match-analysis-embed .market-pick{font-size:14px;line-height:1.4}
+.match-analysis-embed .match-author-content p{margin:6px 0;font-size:12px}
+.match-analysis-embed .match-author-content a{color:#6ac9e6;font-size:12px}
+.match-analysis-embed .market-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.match-analysis-embed .tag{font-size:12px;white-space:nowrap;color:#b4c2d0}
+.match-analysis-embed .tag.hit{color:#62d9a1}.match-analysis-embed .tag.miss{color:#f89d9d}
+@media(max-width:700px){.match-analysis-embed .match-analysis-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.match-analysis-embed .match-author-summary{padding-left:10px}.match-analysis-embed .match-author-content{padding:0 10px 10px}}
+/* Nickname opens the public profile; tapping the count or chevron expands picks. */
+.match-analysis-embed a.match-author-name{color:#7ed5f0;text-decoration:underline;text-underline-offset:3px;font-weight:750;justify-self:start;max-width:100%}
+.match-analysis-embed a.match-author-name:focus-visible{outline:2px solid #b5eb67;outline-offset:2px}

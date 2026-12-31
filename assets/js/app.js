@@ -354,7 +354,10 @@
     if (!ref?.order || !ref?.token) return null;
     try {
       const url = `/api/premium-content?matchId=${encodeURIComponent(matchId)}&order=${encodeURIComponent(ref.order)}&token=${encodeURIComponent(ref.token)}`;
-      const res = await fetch(url, { headers: { "Accept": "application/json" }, cache: "no-store" });
+      const recovered = /^kr1_[A-Za-z0-9_-]{43}$/.test(ref.token);
+      const res = recovered
+        ? await fetch("/api/premium-content", {method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},cache:"no-store",body:JSON.stringify({matchId,order:ref.order,token:ref.token})})
+        : await fetch(url, { headers: { "Accept": "application/json" }, cache: "no-store" });
       if (!res.ok) return null;
       const data = await res.json();
       return data?.unlocked ? data.content : null;
@@ -408,7 +411,7 @@
       <div>
         <div class="eyebrow" style="color:var(--gold)">K PREMIUM｜賽後公開</div>
         <h3>本場已結束，停止新購買</h3>
-        <p>賽前的賽事觀點、預測比分與實際結果已公開；深度內容不再對新使用者販售。既有購買者仍可使用原解鎖憑證閱讀。</p>
+        <p>賽前的賽事觀點、預測比分與實際結果已公開；深度內容不再對新使用者販售。既有購買者仍可使用原解鎖憑證閱讀。</p><a class="btn btn-secondary" href="recover-purchase.html">找回已購買內容</a>
       </div>
     </section>`;
   }

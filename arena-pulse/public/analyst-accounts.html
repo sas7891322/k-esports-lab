@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#101822"><title>帳號與權限管理｜ARENA PULSE</title><link rel="stylesheet" href="/analyst-center.css"><link rel="stylesheet" href="/analyst-members.css"><script type="module" src="/analyst-accounts.mjs"></script></head>
+<body><a class="skip" href="#main">跳至內容</a><header class="top"><div class="top-inner"><a class="brand" href="/analysts.html"><span class="mark" aria-hidden="true">AP</span><span>ARENA <b>PULSE</b><small>競技脈動</small></span></a><nav><a href="/analyst-members.html">會員中心</a></nav></div></header>
+<main id="main" class="member-main account-main">
+<header class="page-heading"><div><h1>帳號與權限管理</h1><p class="muted">管理分析師及審核員的會員資格</p></div><a class="button secondary" href="/analyst-members.html">返回會員中心</a></header>
+<p class="feedback" id="account-status" role="status" aria-live="polite">正在驗證管理權限…</p>
+<section id="account-blocked" hidden class="panel"><h2>限帳號管理員使用</h2><p>一般分析師及文章審核員不能查看或修改其他會員。請以具備帳號管理權的帳號登入。</p><a class="button primary member-wide" href="/analyst-members.html">前往登入</a></section>
+<div id="account-work" hidden>
+<section class="panel" aria-labelledby="operations-heading"><div class="section-heading"><h2 id="operations-heading">首批營運檢查</h2><button type="button" class="button secondary" id="operations-refresh">核對結算歷史</button></div><p class="muted">NBA 與五大足球 · 只讀檢查已保存的分析歷史，不更新比分、不執行結算、不開通會員或金流。</p><p id="operations-status" role="status" aria-live="polite">尚未執行檢查。</p><div class="member-rows" id="operations-results"></div><details><summary>正式切換前仍須確認</summary><ul><li>真實資料與隊徽使用權；正式環境登入、角色與來源設定。</li><li>正式站資料備份、還原及對帳；舊站購買權益保留。</li><li>本候選版僅限免費公開營運準備，未授權正式切換或金流變更。</li></ul></details></section>
+<div class="account-stats" aria-label="會員統計"><div><span>會員</span><strong id="count-all">—</strong></div><div><span>已啟用</span><strong id="count-active">—</strong></div><div><span>已停權</span><strong id="count-inactive">—</strong></div></div>
+<section class="panel"><h2>新增會員授權</h2><p class="muted">限已在 Neon Auth 建立、已確認身分的登入帳號。此功能不會建立密碼或寄送邀請；新增會員預設停權，核對後再啟用。</p>
+<form id="create-form" class="account-form">
+<label>登入電子郵件<input id="create-email" type="email" autocomplete="off" maxlength="254" placeholder="name@example.com" required></label>
+<label>會員角色<select id="create-role"><option value="analyst">分析師</option><option value="admin">審核員（文章審核）</option></select></label>
+<label id="create-id-label">公開作者 ID<input id="create-id" type="text" pattern="[a-z0-9][a-z0-9-]{1,47}" maxlength="48" required autocomplete="off" placeholder="例如 analyst-name"></label>
+<label>授權原因<input id="create-reason" maxlength="200" required placeholder="記錄已核對的身份及用途"></label>
+<label class="check"><input type="checkbox" id="create-confirm" required>已確認登入帳號歸屬及授權對象</label>
+<button class="button primary member-wide" type="submit">新增未啟用會員</button>
+</form><details><summary>角色及帳號開通須知</summary><p>分析師可撰寫本人的公開交接包。審核員只能審核已送出的文章，沒有帳號管理權。帳號管理員由資料庫擁有者單獨核准，不能在此頁自我提升或修改其他帳號管理員。新作者仍需在既有流程完成公開作者資料審核。</p></details>
+</section>
+<section class="panel"><div class="section-heading"><h2>會員清單</h2><button class="button secondary" type="button" id="account-refresh">更新</button></div>
+<div class="account-filters"><label>搜尋會員<input id="search" type="search" placeholder="電子郵件或作者 ID"></label><label>狀態<select id="filter"><option value="all">全部</option><option value="active">已啟用</option><option value="inactive">已停權</option></select></label></div>
+<div id="accounts" class="member-rows" aria-live="polite"></div>
+</section>
+<section class="panel"><h2>帳號操作紀錄</h2><p class="muted">最近 100 筆授權與變更；由資料庫保存，不可在此修改。</p><div id="account-audit" class="member-rows"></div></section>
+</div></main><footer>ARENA PULSE · 競技脈動</footer></body></html>

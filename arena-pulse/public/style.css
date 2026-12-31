@@ -1,0 +1,212 @@
+:root{color-scheme:dark;--bg:#101822;--panel:#16212e;--border:#2b3a48;--text:#f2f6fa;--muted:#a5b4c5;--lime:#b8f55b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}a{color:inherit;text-decoration:none}button,input{font:inherit}button,a,input{ -webkit-tap-highlight-color:transparent}button{cursor:pointer}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:3px}.top{border-bottom:1px solid var(--border);background:#0c131c;position:sticky;top:0;z-index:2}.top-inner{max-width:1200px;margin:auto;display:flex;align-items:center;gap:24px;padding:16px 24px;flex-wrap:wrap}.brand{display:flex;gap:10px;align-items:center;white-space:nowrap}.mark{display:grid;place-items:center;position:relative;width:40px;height:40px;border-radius:10px;background:var(--lime);color:#152111;font-weight:1000;font-style:italic;font-size:24px;letter-spacing:-5px;padding-right:5px}.mark span{position:absolute;font-size:15px;right:4px;bottom:3px}.brand strong{display:block;font-size:18px;letter-spacing:-.6px;line-height:1}.accent{color:var(--lime)}.brand small{font-size:11px;color:var(--muted);letter-spacing:3px}.beta{margin-left:auto;color:var(--lime);font:700 11px system-ui;letter-spacing:1px;border:1px solid #638739;border-radius:6px;padding:6px 10px}nav{display:flex;gap:7px;align-items:center;flex:1;overflow-x:auto;scrollbar-width:none}nav a{font-size:14px;white-space:nowrap;padding:11px 10px;color:var(--muted);border-radius:7px}nav a[aria-current]{background:#273528;color:var(--lime);font-weight:700}main{max-width:1200px;margin:auto;padding:24px;min-height:75vh}.notice{display:flex;align-items:center;gap:12px;padding:11px 16px;background:#202b23;border:1px solid #40513a;border-radius:10px;color:#daefc3;font-size:13px;margin-bottom:20px}.notice strong{margin-right:10px}.notice span:not(.dot){color:#c2cdbd}.dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:var(--lime)}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,54px);line-height:1.15;letter-spacing:-1.5px}h2{font-size:21px;letter-spacing:-.4px}h3{font-size:16px}.hero{min-height:230px;padding:34px 32px;border-radius:16px;background:linear-gradient(120deg,#1b3027,#1b2b37 55%,#17212f);border:1px solid #3b5049;display:flex;align-items:center;justify-content:space-between;overflow:hidden;margin-bottom:30px;position:relative}.hero>div:first-child{z-index:1}.hero p:not(.kicker){color:var(--muted);margin-top:14px}.kicker{font-size:11px;letter-spacing:2px;font-weight:800;color:var(--lime);margin-bottom:12px}.hero-graphic{width:220px;height:190px;position:relative;display:grid;place-items:center;flex-shrink:0}.hero-graphic span{position:absolute;width:160px;height:160px;border:1px solid #6f9650;border-radius:35px;transform:rotate(45deg);opacity:.4}.hero-graphic span:nth-child(2){width:122px;height:122px;opacity:.7}.hero-graphic span:nth-child(3){width:85px;height:85px;background:#b8f55b;opacity:.95}.hero-graphic b{position:relative;color:#17221a;font-style:italic;font-size:37px;letter-spacing:-4px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 13px}.section-head p{font-size:13px;color:var(--muted);margin-top:3px}.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.orange{--tone:#f0a35d}.green{--tone:#9bd57c}.blue{--tone:#83bdf9}.purple{--tone:#c2a4f8}.tile{padding:18px;background:var(--panel);border:1px solid var(--border);border-top:3px solid var(--tone);border-radius:12px;min-width:0;transition:background .15s}.tile:hover,.match:hover{background:#203043}.tile-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--tone)}.sport-icon{display:inline-grid;place-items:center;font-size:13px;font-weight:900;color:var(--tone);background:#223341;border:1px solid var(--tone);width:29px;height:29px;border-radius:8px;flex-shrink:0}.tile strong{display:block;font-size:22px}.tile small{font-weight:700;font-size:10px;letter-spacing:1px;color:var(--tone)}.tile p{color:var(--muted);font-size:12px;margin-top:9px;overflow-wrap:anywhere}.count{font-size:12px;color:var(--muted)}.toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#121c27;border:1px solid var(--border);border-radius:12px;padding:9px}.dates,.filters{display:flex;gap:6px;align-items:center}.toolbar button,.empty button{background:#243343;color:var(--text);border:1px solid #354757;padding:8px 12px;min-height:42px;border-radius:7px;font-size:13px;white-space:nowrap}.toolbar button[aria-pressed=true]{background:var(--lime);color:#14210c;border-color:var(--lime);font-weight:750}.dates input{background:#1d2a38;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px;min-width:0;min-height:42px;font-size:13px}.league{margin:20px 0}.league h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}.league small{color:var(--muted);font-weight:400;font-size:12px}.matches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.match{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:13px 14px;display:block;min-width:0}.match-meta,.match-footer{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:11px;color:var(--muted)}.status{font-weight:700;color:#aebdca}.status.live{color:#eeb27d}.status.final{color:#b5d1e6}.match-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;gap:10px}.match-row strong{font-size:20px;font-variant-numeric:tabular-nums}.team{display:flex;align-items:center;gap:8px;font-size:15px}.team i{width:29px;height:29px;border-radius:50%;background:#2b3d4b;display:grid;place-items:center;font-style:normal;font-size:13px;color:#e3eafa}.match-footer{padding-top:10px;margin-top:5px;border-top:1px solid var(--border)}.match-footer span,.back,.sources strong,.empty a{color:var(--lime)}.sport-head{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--tone);padding:24px;border-radius:12px;display:flex;gap:20px;align-items:center}.sport-head .sport-icon{width:60px;height:60px;font-size:30px}.sport-head .kicker{color:var(--tone);margin-bottom:6px}.sport-head p:last-child{color:var(--muted);margin-top:5px}.empty,.detail,.sources{padding:24px;border-radius:12px;border:1px solid var(--border);background:var(--panel);margin:18px 0;text-align:center}.empty p,.detail p{color:var(--muted);margin:8px 0}.empty button{margin-top:10px}.bigscore{font-size:54px;font-weight:900;margin:20px 0;color:var(--lime)}.bigscore span{color:var(--muted)}.detail h1{font-size:clamp(22px,4vw,38px)}.sources{text-align:left}.sources p{padding:12px 0;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}footer{max-width:1200px;margin:0 auto;padding:24px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}footer p{margin:8px 0}footer a{color:var(--lime)}.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}.skip:focus{position:fixed;top:0;left:0;background:var(--lime);color:#000;z-index:5;padding:10px}@media(max-width:800px){.top-inner{gap:10px;padding:12px 14px}.brand{order:0}.beta{order:1}.top nav{order:2;flex:0 0 100%;margin-bottom:-3px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.matches{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:14px}.hero{min-height:190px;padding:22px}.hero-graphic{width:115px;height:125px}.hero-graphic span{width:88px;height:88px;border-radius:20px}.hero-graphic span:nth-child(2){width:70px;height:70px}.hero-graphic span:nth-child(3){width:52px;height:52px}.hero-graphic b{font-size:25px}.notice strong,.notice span:not(.dot){display:block}.notice{font-size:12px}.tile{padding:13px}.tile strong{font-size:19px}}@media(max-width:510px){.matches{grid-template-columns:1fr}.hero h1{font-size:31px}.hero p:not(.kicker){font-size:12px}.toolbar{display:grid;overflow:hidden}.dates,.filters{flex-wrap:wrap}.dates input{flex:1;width:120px}.filters button{flex:1;padding:8px 8px}.sources p{flex-direction:column}.hero-graphic{width:85px}.match{padding:12px 15px}.tile small{font-size:9px}}
+.side{font-size:.65rem;color:var(--muted,#aab7c7);font-weight:400;white-space:nowrap}
+.snapshot-jump{margin-top:.45rem;padding:.45rem .65rem;border:1px solid #536880;border-radius:8px;color:inherit;background:transparent;cursor:pointer;font:inherit;font-size:.8rem}
+.count{white-space:nowrap}
+
+.archive-picker{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-top:.45rem;font-size:.8rem;color:var(--muted,#aab7c7)}
+.archive-picker select{background:#101822;color:#e8edf2;border:1px solid #536880;border-radius:8px;padding:.45rem .55rem;font:inherit;max-width:100%}
+
+.result-panel{border:1px solid #314156;border-radius:14px;padding:16px;margin:12px 0;background:#16212e}.result-panel h2{margin:0 0 12px;font-size:1.05rem}.result-panel p{color:var(--muted);font-size:.8rem;margin:12px 0 0}.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.result-grid>div{border:1px solid #344459;border-radius:10px;padding:10px;font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}.result-grid strong{display:block;font-size:1rem;color:#e8edf2;margin-top:6px}
+
+.article-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}.article-card{display:block;padding:16px;border:1px solid #314156;border-radius:12px;background:#16212e;color:inherit;text-decoration:none}.article-card h3{margin:8px 0;color:#e8edf2}.article-card small,.article-card p,.article-card span{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}.article-body,.article-summary{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}.article-detail .article-body{margin-top:16px;color:#e8edf2}.article-detail .article-summary{font-weight:600;color:#e8edf2}.article-section{margin-top:16px}
+
+.performance-scroll{overflow-x:auto}.performance-table{border-collapse:collapse;width:100%;min-width:370px;font-size:.82rem;text-align:right;font-variant-numeric:tabular-nums}.performance-table th,.performance-table td{border-bottom:1px solid var(--border);padding:10px 6px;white-space:nowrap}.performance-table th:first-child{text-align:left}.performance-table thead th{color:var(--muted);font-weight:600}.performance-table tbody th{font-weight:500}.performance-table tbody tr:last-child>*{border-bottom:0}
+.nba-quick{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.nba-quick a{flex:1;min-width:105px;border:1px solid var(--border);border-radius:9px;padding:10px;color:var(--lime);font-size:.84rem;text-align:center;background:var(--panel)}.nba-days{display:flex;gap:8px;overflow:auto;padding:2px 0 6px}.nba-days a{display:grid;gap:2px;flex:1;min-width:110px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel)}.nba-days a[aria-current]{border-color:var(--lime);background:#273528;color:var(--lime)}.nba-days small{font-size:.72rem;color:var(--muted)}.status.pending{color:#efc77f}.filters{flex-wrap:wrap}.filters small{opacity:.85}.toolbar button:disabled{opacity:.45;cursor:not-allowed}.section-head>div{min-width:0}.match-meta>span:first-child{min-width:0;overflow-wrap:anywhere}.team{min-width:0;overflow-wrap:anywhere}.team i{flex-shrink:0}.performance-scroll:focus-visible{outline:2px solid var(--lime)}@media(max-width:510px){.toolbar{grid-template-columns:minmax(0,1fr)}.dates{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto}.dates input{width:100%;font-size:16px}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filters button:first-child{grid-column:1/-1}.filters button{white-space:normal;min-height:44px}.section-head{align-items:flex-start;gap:8px}.nba-quick a{min-width:0;padding:10px 4px}.nba-days a{min-width:100px;padding:10px 8px}.performance-table{min-width:0;font-size:.72rem}.performance-table td,.performance-table th{padding:9px 3px;white-space:normal}.performance-table th:first-child{min-width:55px}.result-grid>div{padding:8px 5px}}
+.lol-controls{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);margin:12px 0}.lol-summary{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.lol-summary p{font-size:.82rem;color:var(--muted);margin:6px 0}.lol-summary .back{white-space:nowrap;font-size:.8rem}.lol-controls select{min-height:44px;flex:1}.lol-summary strong{color:#cbb5ff}@media(max-width:510px){.lol-summary{display:block}.lol-controls select{min-width:0;font-size:16px}.lol-summary .back{display:inline-block;margin-bottom:6px}}
+.lol-tabs,.lol-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.lol-tabs a,.lol-actions a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:9px 8px;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);font-size:.88rem;overflow-wrap:anywhere}.lol-tabs a[aria-current]{border-color:#b99af9;background:#302544;color:#e2d4ff;font-weight:700}.lol-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.lol-admin{border-top:1px solid var(--border);padding-top:10px}.lol-admin summary{cursor:pointer;color:var(--muted);min-height:36px;padding:8px 0}.lol-admin p{font-size:.78rem;color:var(--muted)}.lol-controls .archive-picker{margin-top:8px}.empty button+button{margin:8px}.lol-tabs a:focus-visible,.lol-actions a:focus-visible{outline:2px solid #cbb5ff;outline-offset:2px}@media(max-width:510px){.lol-tabs a,.lol-actions a{font-size:.82rem;min-height:44px}.lol-actions{gap:6px}}
+
+/* Beta 19: horizontally scroll only the inning table, not the page. */
+.baseball-score th,.baseball-score td{min-width:2.1rem;text-align:center;white-space:nowrap}.baseball-score th:first-child{text-align:left;min-width:7rem}.baseball-score td:last-child,.baseball-score th:last-child{font-weight:700}#baseball-league{min-height:44px}
+@media(max-width:480px){.baseball-admin .lol-actions{flex-direction:column;align-items:stretch}.baseball-admin .lol-actions a{min-height:44px;display:flex;align-items:center}}
+@media(max-width:480px){.football-admin .lol-actions{flex-direction:column;align-items:stretch}.football-admin .lol-actions a{min-height:44px;display:flex;align-items:center}}
+
+.member-entry{white-space:nowrap;color:var(--lime);font-size:14px;font-weight:700;border:1px solid #436342;border-radius:7px;padding:9px 12px;min-height:44px;display:flex;align-items:center}@media(max-width:680px){.member-entry{order:0;margin-left:auto;padding:8px 10px}.top-inner .member-entry+.beta{margin-left:0}}
+
+/* Beta31: prevent narrow header overflow and leave enough tap space. */
+@media(max-width:360px){.top-inner{gap:8px;padding:10px 10px}.brand strong{font-size:15px}.brand small{letter-spacing:2px}.brand .mark{width:34px;height:34px}.member-entry{font-size:12px;padding:8px 7px}.beta{font-size:10px;padding:6px 5px}.top nav{min-width:0}.hero-graphic{display:none}.section-head{min-width:0}.archive-picker{min-width:0}.archive-picker select{max-width:100%;min-width:0}.dates input{min-width:0}}
+
+/* Beta34A — one consistent team identity slot across all sports. */
+.team-mark{position:relative;display:inline-grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #425267;border-radius:9px;background:#223040;color:#e4edf7;font-weight:750;font-size:11px;letter-spacing:.01em;overflow:hidden;isolation:isolate;line-height:1}
+.team-mark.demo{color:#b6c5d5;border-style:dashed;background:#1b2634;font-size:12px}
+.team-mark img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;background:#223040}
+.team-mark img[hidden]{display:none}
+.team-name{min-width:0;overflow-wrap:anywhere}
+.team-detail-marks{display:flex;align-items:center;justify-content:center;gap:22px;margin:16px 0 10px}
+.team-detail-marks .team-mark{width:70px;height:70px;border-radius:14px;font-size:18px}
+.team-vs{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em}
+.team-directory{border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0;background:var(--panel)}
+.team-directory summary{cursor:pointer;color:var(--text);font-size:.9rem;font-weight:700}
+.team-directory p{font-size:.8rem;color:var(--muted)}
+.team-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px}
+.team-directory-row{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:8px;min-width:0}
+.team-directory-row>div{min-width:0;overflow-wrap:anywhere}
+.team-directory-row strong,.team-directory-row small{display:block;font-size:.82rem}
+.team-directory-row small{color:var(--muted);font-size:.7rem}
+@media(max-width:360px){.team-mark{width:32px;height:32px;flex-basis:32px;font-size:10px}.team-detail-marks .team-mark{width:60px;height:60px}}
+
+/* Default direct-source images retain their neutral canvas; NBA is scoped below. */
+.team-mark.direct img{background:#f4f7fa;border-radius:5px}
+
+/* Beta 34E: official LaLiga vertical sprite: 59 equal cells; clipped to one team. */
+.team-mark.football-sprite .sprite-window{position:absolute;inset:2px;overflow:hidden;border-radius:5px;pointer-events:none}
+.team-mark.football-sprite .sprite-window img{position:absolute;inset:auto;left:0;width:100%;height:5900%;max-width:none;max-height:none;object-fit:fill;border-radius:0}
+.team-mark.sprite-3 .sprite-window img{top:-300%}
+.team-mark.sprite-2 .sprite-window img{top:-200%}
+.team-mark.sprite-13 .sprite-window img{top:-1300%}
+.team-mark.sprite-6 .sprite-window img{top:-600%}
+.team-mark.sprite-21 .sprite-window img{top:-2100%}
+.team-mark.sprite-7 .sprite-window img{top:-700%}
+.team-mark.sprite-4 .sprite-window img{top:-400%}
+.team-mark.sprite-9 .sprite-window img{top:-900%}
+.team-mark.sprite-11 .sprite-window img{top:-1100%}
+.team-mark.sprite-12 .sprite-window img{top:-1200%}
+.team-mark.sprite-32 .sprite-window img{top:-3200%}
+.team-mark.sprite-14 .sprite-window img{top:-1400%}
+.team-mark.sprite-23 .sprite-window img{top:-2300%}
+.team-mark.sprite-8 .sprite-window img{top:-800%}
+.team-mark.sprite-5 .sprite-window img{top:-500%}
+.team-mark.sprite-15 .sprite-window img{top:-1500%}
+.team-mark.sprite-16 .sprite-window img{top:-1600%}
+.team-mark.sprite-17 .sprite-window img{top:-1700%}
+.team-mark.sprite-18 .sprite-window img{top:-1800%}
+.team-mark.sprite-20 .sprite-window img{top:-2000%}
+
+/* Riot handbook assets are mostly designed for dark backgrounds; black marks retain light tiles. */
+.team-mark.direct.lol-logo-dark img{background:#223040}
+.team-mark.direct.lol-logo-light img{background:#f4f7fa}
+.lol-team-directories .team-directory-row{min-width:0;align-items:flex-start}
+.lol-team-directories .team-directory-row div{min-width:0;overflow-wrap:anywhere}
+.lol-team-directories .team-directory-row small{white-space:normal;overflow-wrap:anywhere}
+.directory-note{color:#a7b6c6;font-size:13px;line-height:1.5}
+
+/* Beta 35 — a single responsive score/identity layout. */
+:root{--team-mark-size:40px;--team-mark-detail:68px}
+.team-mark{width:var(--team-mark-size);height:var(--team-mark-size);flex:0 0 var(--team-mark-size);margin:0}
+.team-mark>span:first-child{max-width:100%;padding:2px;text-align:center;overflow-wrap:anywhere;line-height:1.1;font-size:.64rem}
+.team-mark img{opacity:0}
+.team-mark img.logo-ready{opacity:1}
+.team-mark img[hidden]{display:none}
+.match{padding:12px;display:flex;flex-direction:column;gap:0;min-width:0}
+.match-meta{min-height:29px;padding-bottom:7px;border-bottom:1px solid var(--border);align-items:flex-start;gap:8px}
+.match-meta>span{min-width:0;overflow-wrap:anywhere}
+.match-meta>span:last-child{text-align:right}
+.match-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(3ch,auto);gap:8px;align-items:center;padding:8px 0;min-height:57px}
+.match-row+.match-row{border-top:1px solid #243342}
+.match-row .team{display:grid;grid-template-columns:var(--team-mark-size) minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0}
+.match-row .team-name{font-size:.89rem;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.match-row .side{border:1px solid var(--border);border-radius:4px;padding:1px 4px;text-align:center}
+.match-score{font-size:1.35rem!important;line-height:1.2;text-align:right;min-width:3ch;color:var(--text);font-variant-numeric:tabular-nums}
+.score-winner{color:var(--lime)!important}
+.match-footer{margin-top:auto;line-height:1.4;gap:8px;align-items:flex-end}
+.match-footer span{flex-shrink:0}
+.detail{padding:20px;overflow:hidden}
+.team-detail-marks{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:14px 0;background:#121c27;border:1px solid var(--border);border-radius:13px;padding:16px}
+.detail-team{min-width:0;display:grid;justify-items:center;gap:9px;grid-template-rows:var(--team-mark-detail) minmax(2.8em,auto) auto}
+.team-detail-marks .team-mark{width:var(--team-mark-detail);height:var(--team-mark-detail);flex:none;border-radius:12px}
+.team-detail-marks .team-mark>span:first-child{font-size:.95rem}
+.detail-team-name{font-size:clamp(.9rem,1.8vw,1.15rem);font-weight:700;line-height:1.3;overflow-wrap:anywhere;min-width:0;max-width:100%;align-self:center;text-align:center}
+.detail-score{color:var(--text);font-size:clamp(1.9rem,5vw,3.1rem);font-variant-numeric:tabular-nums;line-height:1.05}
+.team-vs{font-size:.8rem;align-self:center;letter-spacing:.06em}
+.team-directory summary{min-height:44px;display:list-item;padding:10px 0}
+.team-directory summary:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+.team-directory-grid{margin-top:10px}
+.team-directory-row{min-height:56px;align-items:center}
+@media(max-width:510px){.match{padding:12px 13px}.match-row .team-name{font-size:.9rem}.detail{padding:12px}.team-detail-marks{padding:12px 6px;gap:6px}.detail-team-name{font-size:.85rem}.detail-team{gap:6px}}
+@media(max-width:360px){:root{--team-mark-size:34px;--team-mark-detail:56px}.match-row .team{gap:6px}.match-meta{font-size:.65rem}.match-row .team-name{font-size:.82rem}.team-detail-marks{gap:4px}.detail-team-name{font-size:.78rem}.detail-score{font-size:1.8rem}}
+/* Shared grid tracks align team names and scores even when one name wraps. */
+.team-detail-marks{grid-template-rows:var(--team-mark-detail) auto auto;row-gap:9px;justify-items:center}
+.detail-team{display:contents}
+.detail-team:first-child>.team-mark{grid-column:1;grid-row:1}
+.detail-team:last-child>.team-mark{grid-column:3;grid-row:1}
+.detail-team:first-child>.detail-team-name{grid-column:1;grid-row:2}
+.detail-team:last-child>.detail-team-name{grid-column:3;grid-row:2}
+.detail-team:first-child>.detail-score{grid-column:1;grid-row:3}
+.detail-team:last-child>.detail-score{grid-column:3;grid-row:3}
+.team-detail-marks>.team-vs{grid-column:2;grid-row:1/4}
+
+
+/* NBA: transparent source artwork, no white tile or outline. Keep the dark
+   abbreviation tile until a verified image has actually loaded, and on error. */
+.team-mark.nba-logo img{background:transparent;border-radius:0;inset:0;width:100%;height:100%}
+.team-mark.nba-logo:has(>img.logo-ready:not([hidden])){background:transparent;border-color:transparent;border-radius:0}
+.team-mark.nba-logo:has(>img.logo-ready:not([hidden]))>span:first-child{visibility:hidden}
+
+/* NBA seven-day read-only schedule; no false zero for uncollected dates. */
+.nba-week{display:grid;grid-template-columns:repeat(7,minmax(80px,1fr));gap:6px;overflow-x:auto;margin:12px 0 16px;padding-bottom:4px;scroll-snap-type:x proximity}.nba-week a{display:grid;gap:4px;min-height:70px;padding:8px 6px;text-align:center;border:1px solid #334458;border-radius:8px;background:#172332;color:inherit;text-decoration:none;scroll-snap-align:start}.nba-week a[aria-current=date]{border-color:var(--lime);color:var(--lime)}.nba-week small{font-size:.75rem;color:#a5b4c6}.nba-week strong{font-size:.95rem;font-variant-numeric:tabular-nums}.nba-week a:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
+
+/* NBA compact scoreboard: logos at both sides, scores and source clock in the middle. */
+:is(.nba-scoreboard,.football-scoreboard){--nba-mark:44px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr) minmax(0,1fr);grid-template-rows:auto;align-items:start;justify-items:stretch;gap:5px;min-width:0;padding:12px 0;margin:0;container-type:inline-size}
+:is(.nba-scoreboard,.football-scoreboard).team-detail-marks{--nba-mark:72px;margin:14px 0;padding:18px 10px;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr) minmax(0,1fr);grid-template-rows:auto;align-items:start;justify-items:stretch}
+.nba-side{display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;text-align:center}
+:is(.nba-scoreboard,.football-scoreboard) .nba-side .team-mark{width:var(--nba-mark);height:var(--nba-mark);flex:none;max-width:100%;margin:0}
+.nba-team-name{font-size:.76rem;font-weight:650;line-height:1.25;overflow-wrap:anywhere;max-width:100%}
+.nba-side-label{color:var(--muted);font-size:.67rem;line-height:1.1}
+.nba-score-center{display:grid;align-content:start;justify-items:stretch;min-width:0;gap:4px;text-align:center}
+.nba-score-line{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;min-height:var(--nba-mark);gap:4px;min-width:0;font-variant-numeric:tabular-nums}
+.nba-score-line .match-score,.nba-score-line .detail-score{min-width:0;line-height:1.12;font-weight:800;white-space:nowrap}
+.match:is([data-nba],[data-football]) .nba-score-line .match-score{font-size:1.5rem!important;font-size:clamp(1.4rem,10cqi,2.1rem)!important}
+.detail:is([data-nba],[data-football]) .nba-score-line .detail-score{font-size:2.5rem;font-size:clamp(1.5rem,9cqi,3.8rem)}
+.nba-score-line strong:first-child{text-align:right}
+.nba-score-line strong:last-child{text-align:left}
+.nba-score-colon{color:var(--muted);font-size:1.25rem;font-weight:600;line-height:1}
+.nba-game-clock{display:grid;justify-items:center;gap:4px;min-width:0;color:var(--lime);text-align:center}
+.nba-game-clock .clock-value{font-size:1.15rem;line-height:1.15;font-weight:750;letter-spacing:.025em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nba-game-clock .clock-label{font-size:.75rem;font-weight:650;line-height:1.35;color:inherit;overflow-wrap:anywhere}
+.nba-game-clock .clock-value.clock-text{font-size:.85rem;letter-spacing:0;white-space:normal}
+.nba-game-clock.missing,.nba-game-clock.stale{color:#ffd28a}
+.nba-game-clock.break{color:#cbd9e6}
+.nba-game-clock .clock-freshness{font-size:.68rem;line-height:1.3;color:inherit}
+.nba-game-clock.clock-detail{padding:0;margin:0;gap:5px}
+.clock-detail .clock-value{font-size:clamp(1.25rem,5cqi,2.15rem)}
+.clock-detail .clock-label{font-size:.85rem}
+.clock-detail .clock-value.clock-text{font-size:1.05rem}
+.team-detail-marks:is(.nba-scoreboard,.football-scoreboard) .nba-team-name{font-size:clamp(.8rem,2cqi,1.05rem)}
+.team-detail-marks:is(.nba-scoreboard,.football-scoreboard) .nba-score-colon{font-size:clamp(1.25rem,5cqi,2.4rem)}
+@media(max-width:510px){:is(.nba-scoreboard,.football-scoreboard).team-detail-marks{--nba-mark:54px;padding:12px 5px;gap:5px}:is(.nba-scoreboard,.football-scoreboard){--nba-mark:40px}}
+@media(max-width:360px){:is(.nba-scoreboard,.football-scoreboard).team-detail-marks{--nba-mark:43px;gap:3px}:is(.nba-scoreboard,.football-scoreboard){--nba-mark:36px;gap:3px}.nba-score-line{gap:3px}.nba-team-name{font-size:.7rem}}
+
+.football-attribution{font-size:.76rem;color:var(--muted);margin:8px 0}
+.football-attribution a{color:var(--lime);text-decoration:underline}
+.football-scoreboard .team-mark:has(img.logo-ready){background:transparent;border-color:transparent;border-radius:0}
+.football-scoreboard .team-mark img.logo-ready{background:transparent}
+.football-scoreboard .team-mark:has(img.logo-ready)>span:first-child{visibility:hidden}
+
+.season-game .football-scoreboard .match-score{font-size:clamp(1.4rem,7cqi,2.3rem)!important}
+.season-game .football-scoreboard{max-width:540px;margin:auto}
+
+/* Football-only: keep date + league controls and scoreboard touch-friendly. */
+.football-picker{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--muted);font-size:.88rem}
+.football-picker select{min-height:44px;flex:1;min-width:0;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);padding:8px 12px;font:inherit;font-size:16px}
+.football-feed-status{font-size:.8rem;color:var(--muted);margin:4px 0 10px;overflow-wrap:anywhere}
+.football-window-links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.football-window-links a,.football-quick a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:1px solid var(--border);border-radius:9px;color:var(--lime);font-size:.83rem;padding:7px}
+.football-more{margin:16px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.football-more summary{min-height:44px;padding:10px 0;cursor:pointer}
+.football-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.football-integrity{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;font-size:.76rem;line-height:1.35;text-align:center;margin:4px 0 9px;overflow-wrap:anywhere}
+.football-integrity span{border:1px solid var(--border);padding:4px 7px;border-radius:7px}
+.football-integrity.ok{color:#b7ed79}.football-integrity.warn{color:#f3c379}.football-integrity.muted{color:var(--muted)}
+.football-integrity-detail .football-integrity{justify-content:flex-start;text-align:left}
+.football-evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0}
+.football-evidence div{border:1px solid var(--border);border-radius:9px;padding:8px;font-size:.8rem;color:var(--muted)}
+.football-evidence strong{display:block;color:var(--text);font-size:1.2rem;font-variant-numeric:tabular-nums}
+@media(max-width:510px){
+ .football-board .toolbar .dates{display:grid;grid-template-columns:44px minmax(0,1fr) 44px 58px;gap:5px;align-items:center;width:100%}
+ .football-board .dates button[data-act=today]{grid-column:4;grid-row:1}
+ .football-board .dates #date{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:44px;font-size:16px}
+ .football-board .dates button[data-act=prev]{grid-column:1;grid-row:1}.football-board .dates button[data-act=next]{grid-column:3;grid-row:1}
+ .football-board .dates button{min-height:44px;padding:6px}
+ .football-board .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+ .football-board .filters button{min-height:44px;font-size:.78rem;white-space:normal;min-width:0}
+ .football-board .football-scoreboard{--nba-mark:52px;grid-template-columns:minmax(0,1fr) minmax(0,1.64fr) minmax(0,1fr)}
+ .football-board .match[data-football]{padding:12px 9px}
+ .football-board .nba-score-line .match-score{font-size:clamp(1.6rem,8cqi,2.15rem)!important}
+ .football-board .football-scoreboard .nba-team-name{font-size:.8rem;overflow-wrap:anywhere}
+ .football-board .match-meta{gap:5px;flex-wrap:wrap}
+ .football-board .football-more .lol-summary{display:block}
+ .football-board .football-quick{grid-template-columns:1fr 1fr}
+ .season-panel .season-controls button,.season-panel .season-controls input,.season-panel .season-controls select{min-height:44px;font-size:16px;min-width:0}
+ .season-game .football-scoreboard{--nba-mark:48px}
+}
+@media(max-width:360px){.football-board .football-scoreboard{--nba-mark:42px}.football-board .dates{gap:3px}.football-board .nba-team-name{font-size:.75rem}}

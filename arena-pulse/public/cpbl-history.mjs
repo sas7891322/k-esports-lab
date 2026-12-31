@@ -1,0 +1,24 @@
+import {combineCpblHistory} from './cpbl-history-maintenance.mjs';
+import {archiveQueryDate} from './date-search-core.mjs';
+import {assertCpblHistory,filterCpblHistory,cpblHistoryTeam,cpblHistoryKind} from './cpbl-history-core.mjs';
+import {baseballTeamDirectory} from './baseball-direct-logo-sources.mjs';
+import {directoryTeamVisual} from './team-identity.mjs';
+const $=id=>document.getElementById(id),year=$('year'),month=$('month'),day=$('day'),team=$('team'),kind=$('kind'),games=$('games'),more=$('more');
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};let packet=null,limit=30;
+for(let n=3;n<=11;n++){const o=el('option',n+' 月');o.value=String(n).padStart(2,'0');month.append(o)}
+for(const t of baseballTeamDirectory.filter(t=>t.league==='CPBL')){const o=el('option',t.zhTW);o.value=t.providerId;team.append(o)}
+function side(code,label){const t=cpblHistoryTeam(code),v=directoryTeamVisual(t.teamId),b=el('div',undefined,'nba-side'),mark=el('span',undefined,'team-mark baseball-logo '+v.kind);mark.setAttribute('aria-hidden','true');mark.append(el('span',t.abbreviation));if(v.src){const img=el('img');img.src=v.src;img.alt='';img.referrerPolicy='no-referrer';img.loading='lazy';img.addEventListener('load',()=>img.classList.add('logo-ready'),{once:true});img.addEventListener('error',()=>img.remove(),{once:true});mark.append(img)}b.append(mark,el('span',t.zhTW,'nba-team-name'),el('small',label,'nba-side-label'));return b;}
+function lines(r){const [,,,,,h,a,hs,as,hi,ai]=r,n=Math.max(hi.length,ai.length),wrap=el('div',undefined,'performance-scroll'),t=el('table',undefined,'performance-table'),hd=el('thead'),hr=el('tr');for(const x of ['球隊',...Array.from({length:n},(_,i)=>i+1),'R'])hr.append(el('th',x));hd.append(hr);t.append(hd);const tb=el('tbody');for(const [code,inn,runs] of [[a,ai,as],[h,hi,hs]]){const tr=el('tr');tr.append(el('th',cpblHistoryTeam(code).abbreviation));for(let i=0;i<n;i++)tr.append(el('td',inn[i]??'—'));tr.append(el('td',runs));tb.append(tr)}t.append(tb);wrap.append(t);return wrap;}
+function card(row){const [,seq,k,d,t,h,a,hs,as]=row,detail=el('details',undefined,'season-game'),summary=el('summary'),head=el('div',undefined,'season-head'),board=el('div',undefined,'football-scoreboard'),center=el('div',undefined,'nba-score-center'),line=el('div',undefined,'nba-score-line');head.append(el('span',d+(t?' '+t:' · 時間未提供')),el('span',cpblHistoryKind(k)+' #'+seq));line.append(el('strong',hs,'match-score'),el('span',':','nba-score-colon'),el('strong',as,'match-score'));center.append(line,el('span',hs===as?'平手比分':'歷史加總','clock-label'));board.append(side(h,'主'),center,side(a,'客'));summary.append(head,board);detail.append(summary,el('p','野球革命：依歷史逐局得分加總；— 為未提供／未打局數。'),lines(row));return detail;}
+function render(){if(!packet)return;const rows=filterCpblHistory(packet,{year:year.value,month:month.value,date:day.value,team:team.value,kind:kind.value});$('coverage').textContent='本範圍 '+rows.length+' 場｜歷史已收錄 '+packet.rows.length+' 場';games.replaceChildren(...rows.slice(0,limit).map(card));if(!rows.length)games.append(el('div','沒有符合篩選的已收錄賽果。','empty'));more.hidden=rows.length<=limit;more.textContent='顯示更多賽事（'+Math.min(limit,rows.length)+'／'+rows.length+'）';}
+for(const n of [year,month,team,day,kind])n.addEventListener('change',()=>{if(n===day&&day.value){year.value=day.value.slice(0,4);month.value='all';}if(n===year||n===month)day.value='';limit=30;render()});$('reset').addEventListener('click',()=>{year.value=packet?.years?.at(-1)??'2026';month.value=team.value=kind.value='all';day.value='';limit=30;render()});more.addEventListener('click',()=>{limit+=30;render()});
+try{
+ const {default:archive}=await import('./cpbl-history-data.mjs');const base=assertCpblHistory(archive);packet={...base,years:['2025','2026'],updates:[]};
+ try{const {default:maintenance}=await import('./cpbl-history-maintained-data.mjs');packet=combineCpblHistory(base,maintenance)}catch{/* baseline remains available */}
+ const latest=packet.years.at(-1);year.replaceChildren(...[...packet.years].reverse().map(y=>{const o=el('option',y);o.value=y;return o}));const all=el('option','全部已收錄賽季');all.value='all';year.append(all);
+ day.max=latest+'-12-31';document.querySelector('main h1').textContent='CPBL 2025–'+latest+' 歷史賽果';
+ const requested=archiveQueryDate(location.search,day.min,day.max);if(requested&&packet.years.includes(requested.slice(0,4))){day.value=requested;year.value=requested.slice(0,4)}
+ $('source').textContent='開放歷史檔案已驗證 · 後續授權發布自動保存整季已確認比分；不代表即時或完整官方賽果。';
+ $('archive-coverage').replaceChildren(...packet.assets.map(a=>el('p',a.year+' '+cpblHistoryKind(a.kind)+'：已收錄 '+a.accepted+'／來源 '+a.sourceRows+' 場；不完整未收錄 '+a.excluded+' 場。')),...packet.updates.map(m=>el('p',m.year+' '+m.release+'：已永久補入 '+m.rows.length+' 場；本次來源異動保留原分 '+m.conflicts+' 場。')));
+ render()
+}catch{$('source').textContent='尚未取得通過驗證的歷史資料；不顯示推測比分。'}

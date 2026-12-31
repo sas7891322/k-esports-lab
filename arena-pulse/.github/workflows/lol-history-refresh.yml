@@ -1,0 +1,50 @@
+name: Arena Pulse LoL historical source and mobile audit
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lol-history-refresh.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-lol-history-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: One daily public CSV download (two at season transition)
+        run: python3 scripts/lol-history-sync.py
+      - name: Validate
+        run: |
+          python3 scripts/test-lol-history-sync.py
+          node --test tests/lol-source.test.mjs
+      - name: Publish changed historical facts only
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=public/lol-source-data.mjs
+          if git diff --quiet -- "$file"; then exit 0; fi
+          test "$(git diff --name-only)" = "$file"
+          sha="$(git rev-parse HEAD:"$file")"
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          python3 -c 'import base64,json,sys,pathlib; print(json.dumps(dict(sha=sys.argv[2],branch="main",message=sys.argv[3],content=base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()).decode())))' "$file" "$sha" "Refresh LoL historical factual results" > "$body"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --input "$body" --silent
+      - name: Browser checks (release only)
+        if: github.event_name == 'push'
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          node scripts/verify-lol-mobile.mjs

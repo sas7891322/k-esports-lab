@@ -22,7 +22,7 @@ function normalizePublicSiteUrl(value) {
 }
 
 export function getEcpayConfig() {
-  const mode = String(process.env.ECPAY_ENV || "").trim().toLowerCase();
+  const mode = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" ? "disabled" : String(process.env.ECPAY_ENV || "").trim().toLowerCase();
   const publicSiteUrl = normalizePublicSiteUrl(process.env.PUBLIC_SITE_URL);
 
   if (mode === "stage") {

@@ -1,0 +1,24 @@
+name = "arena-pulse-nba-live"
+main = "worker.mjs"
+compatibility_date = "2026-12-26"
+workers_dev = true
+preview_urls = false
+
+# Must remain disabled until the Workers Free plan and shared API quota are verified.
+[vars]
+NBA_FREE_PLAN_CONFIRMED = "no"
+NBA_ARCHIVE_ENABLED = "no"
+
+[[durable_objects.bindings]]
+name = "NBA_SCOREBOARD"
+class_name = "NbaScoreboard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NbaScoreboard"]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = false

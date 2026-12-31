@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resultStatus,readResultObservations} from '../public/analyst-result-status.mjs';
+const start='2026-12-30T00:00:00.000Z',now=Date.parse('2026-12-30T04:01:00.000Z');
+const match={id:'bdl-nba:42',league:'NBA',home:'主隊',away:'客隊',date:'2026-12-30',startAt:start};
+const direction={state:'pending',label:'主隊 獨贏'};
+const row={sport:'NBA',match,directions:[direction],settlement:{state:'pending',reason:'NOT_FINAL'},ledgerSequence:0};
+const obs={...match,demo:false,status:'final',homeScore:111,awayScore:103,updatedAt:'2026-12-30T04:00:00.000Z'};
+const label=(r=row,d=direction,o=obs,t=now)=>resultStatus(r,d,o,t).label;
+test('final observation is not a ledger result',()=>{const before=JSON.stringify(row);assert.equal(label(),'完賽・待核對');assert.equal(JSON.stringify(row),before);assert.equal(row.ledgerSequence,0);});
+test('display labels respect verified ledger and known review',()=>{for(const [state,name] of Object.entries({hit:'命中',miss:'未中',push:'走盤',unverified:'待發布證明'}))assert.equal(label(row,{state}),name);assert.equal(label({...row,settlement:{reason:'AWAITING_LEDGER'}}),'待保存結算');});
+test('missing and stale live observations do not claim completion',()=>{assert.equal(label(row,direction,null),'待確認賽果');assert.equal(label(row,direction,null,Date.parse(start)-1),'未開賽');assert.equal(label(row,direction,{...obs,status:'live'}),'進行中');assert.equal(label(row,direction,{...obs,status:'live'},now+180000),'待確認賽果');});
+test('identity, future timestamps, invalid scores and ties fail closed',()=>{for(const patch of [{demo:true},{home:'other'},{startAt:'2026-12-30T00:01:00Z'},{homeScore:103},{homeScore:null},{updatedAt:'2026-12-30T05:00:00.000Z'},{date:'2026-12-29'}])assert.equal(label(row,direction,{...obs,...patch}),'待確認賽果');});
+test('NBA cached observations prefer latest and hold disagreements',async()=>{const packet=events=>({snapshots:[{events}]});let calls=0;const nbaRead=async()=>{calls++;return {packet:packet([obs]),fallbackPacket:packet([{...obs,status:'live',updatedAt:'2026-12-30T02:00:00.000Z'}])}};assert.equal((await readResultObservations([row],{now,nbaRead})).get(match.id).status,'final');assert.equal(calls,1);assert.equal((await readResultObservations([row],{now,nbaRead:async()=>({packet:packet([obs]),fallbackPacket:packet([{...obs,homeScore:112}])})})).size,0);await readResultObservations([{...row,directions:[{state:'hit'}]}],{now,nbaRead});assert.equal(calls,1);});

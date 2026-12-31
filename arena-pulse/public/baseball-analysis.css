@@ -1,0 +1,13 @@
+.baseball-panel{margin:0 0 14px}
+.baseball-panel>h2{font-size:18px;margin-bottom:10px}
+.baseball-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.baseball-summary .metric{display:grid;gap:5px;overflow-wrap:anywhere}
+.baseball-summary .metric strong{font-size:22px;color:var(--lime)}
+.baseball-summary .metric p{font-size:13px;line-height:1.5;margin:0;color:var(--muted)}
+.baseball-fixtures{display:grid;gap:0}
+.baseball-fixture{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.baseball-fixture>div{min-width:0;overflow-wrap:break-word}
+.baseball-fixture .tag{white-space:normal;text-align:right;max-width:136px}
+.baseball-fixture h3{font-size:15px;line-height:1.4;margin:3px 0}
+.baseball-fixture .muted{font-size:12px}
+@media(max-width:480px){.baseball-summary .metric{padding:10px}.baseball-fixture{grid-template-columns:minmax(0,1fr)}.baseball-fixture .tag{justify-self:start;max-width:100%;text-align:left}.baseball-panel{padding:13px}.baseball-summary .metric strong{font-size:21px}}

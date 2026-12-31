@@ -1,0 +1,58 @@
+name: Football - daily source display synchronization
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: 'Confirm the existing $0 Actions overage stop remains enabled'
+        type: boolean
+        required: true
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beta41-football-refresh.yml']
+permissions:
+  contents: read
+concurrency:
+  group: arena-pulse-football-daily-readonly
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'sas7891322/arena-pulse' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || inputs.confirm_free == true)
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline validation on release
+        if: github.event_name == 'push'
+        run: npm test
+      - name: Free bounded display refresh
+        env:
+          OPENFOOTBALL_FREE_CONFIRMED: 'yes'
+        run: node scripts/football-display-sync.mjs
+      - name: Publish only validated display data if changed
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=public/football-display-data.mjs
+          if git diff --quiet -- "$file"; then exit 0; fi
+          test "$(git diff --name-only)" = "$file"
+          node --test tests/football-display-sync.test.mjs
+          sha="$(git rev-parse HEAD:"$file")"
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --field "sha=$sha" --field "branch=main" --field "message=Refresh football source display data" --field "content=$(base64 -w0 "$file")" --silent
+      - name: Install free browser test library on release only
+        if: github.event_name == 'push'
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Responsive browser validation on release only
+        if: github.event_name == 'push'
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_PATH"
+          npm run verify:team-ui
+          node scripts/verify-football-window.mjs

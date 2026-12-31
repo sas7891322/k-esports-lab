@@ -1,0 +1,30 @@
+/* Keep a wide inning table inside the score card rather than overflowing a narrow viewport. */
+.baseball-schedule-panel,.baseball-schedule-panel .season-list,.baseball-schedule-panel .season-game{min-width:0;max-width:100%}
+.baseball-schedule-panel .season-list{grid-template-columns:minmax(0,1fr)}
+.baseball-schedule-panel .performance-scroll{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.baseball-schedule-panel .performance-table{min-width:460px}
+.baseball-schedule-panel .performance-table th,.baseball-schedule-panel .performance-table td{white-space:nowrap}
+.baseball-schedule-panel .season-game .football-scoreboard{width:100%;min-width:0}
+
+/* Baseball uses the same centered arrangement as the existing NBA and football cards. */
+.baseball-schedule-panel [hidden]{display:none!important}
+.baseball-schedule-panel .season-game .football-scoreboard{--nba-mark:58px;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)}
+.baseball-schedule-panel .football-scoreboard .match-score{font-size:clamp(1.65rem,9cqi,2.7rem)!important}
+.baseball-schedule-panel .nba-score-colon{font-size:clamp(1.25rem,5cqi,1.95rem)}
+.baseball-schedule-panel .nba-game-clock .clock-value{font-size:clamp(1rem,4.4cqi,1.55rem);font-weight:800}
+.baseball-schedule-panel .nba-game-clock .clock-label{font-size:.72rem}
+.baseball-schedule-panel .baseball-logo img{inset:0;width:100%;height:100%;object-fit:contain;background:transparent;border-radius:0}
+.baseball-schedule-panel .baseball-logo:has(img.logo-ready){background:transparent;border:0;border-radius:0}
+.baseball-schedule-panel .nba-team-name{font-size:.78rem}
+@media(max-width:500px){.baseball-schedule-panel .season-game .football-scoreboard{--nba-mark:46px;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr)}}
+@media(max-width:360px){.baseball-schedule-panel .season-game .football-scoreboard{--nba-mark:39px}.baseball-schedule-panel .nba-team-name{font-size:.72rem}}
+
+
+.baseball-season-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.baseball-season-head h2{margin:0;font-size:1.12rem}
+#season-overview{border:1px solid var(--line,#304054);border-radius:12px;padding:12px;margin:12px 0}
+#season-overview p{font-size:.82rem;margin:8px 0}
+.baseball-season-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.baseball-season-month{min-width:0;display:grid;gap:3px;justify-items:start;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:8px}
+.baseball-season-month span,.baseball-season-month small{font-size:.75rem;font-weight:400;line-height:1.35}
+@media(min-width:768px){.baseball-season-months{grid-template-columns:repeat(5,minmax(0,1fr))}}

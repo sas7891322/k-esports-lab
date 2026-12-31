@@ -1,0 +1,13 @@
+.lol-prep-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
+.lol-prep-filters label{min-width:0}
+.lol-prep-filters select{width:100%;min-width:0}
+.prep-rules-title{margin-top:18px}
+.lol-rule{border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0;display:grid;grid-template-columns:1fr;gap:5px;min-width:0}
+.lol-rule-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lol-rule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lol-rule label{margin:0;min-width:0}
+.lol-rule .button{min-height:36px}
+.prep-action{display:flex;width:100%;margin-top:14px}
+#output{white-space:pre-wrap}
+#result .button{margin-top:8px}
+@media(max-width:480px){.lol-prep-filters{grid-template-columns:1fr;gap:3px}.lol-rule-fields{grid-template-columns:1fr}.lol-rule{padding:9px}.lol-prep-filters select,#prep input,#prep select,#prep textarea{font-size:16px}}

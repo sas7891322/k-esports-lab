@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {stageSchedulePreflight} from '../core/schedule-preflight.mjs';
+import {scheduleReadiness} from '../public/schedule-readiness.mjs';
+import {assertSourceAllowed,getSource} from '../public/sources.mjs';
+import {teamIdentities} from '../public/team-identity.mjs';
+const teams=teamIdentities.filter(t=>t.league==='MLB');
+const ev={providerEventId:'synthetic-1',home:{id:'provider-1',name:teams[0].english},away:{id:'provider-2',name:teams[1].english},startAt:'2026-12-26T18:00:00-05:00',status:'scheduled',homeScore:null,awayScore:null};
+const batch={kind:'synthetic-offline-review',source:'bdl-mlb',sport:'baseball',league:'MLB',season:'2026',observedAt:'2026-12-26T16:00:00+08:00',events:[ev]};
+test('all new candidates remain disabled',()=>{for(const r of scheduleReadiness){assert.equal(r.enabled,false);assert.equal(getSource(r.source).access,'disabled');assert.throws(()=>assertSourceAllowed(r.source,'offline-test'));}});
+test('preflight exact identities, Taipei conversion and non-publishable synthetic result',()=>{const x=stageSchedulePreflight(batch);assert.equal(x.publishable,false);assert.equal(x.settlementAllowed,false);assert.equal(x.rows[0].event.demo,true);assert.equal(x.rows[0].event.date,'2026-12-27');assert.equal(x.rows[0].event.time,'07:00');assert.equal(x.rows[0].homeCandidates[0].teamId,teams[0].teamId);assert.equal(x.rows[0].event.homeScore,null);});
+test('unknown season and wrong name do not guess bindings',()=>{assert.equal(stageSchedulePreflight({...batch,season:'2027'}).rows[0].homeCandidates.length,0);assert.equal(stageSchedulePreflight({...batch,events:[{...ev,home:{id:'p',name:'unmatched team'}}]}).rows[0].homeCandidates.length,0)});
+test('source and league scope fail closed',()=>{for(const b of [{source:'demo'},{source:'bdl-nba'},{source:'missing'},{league:'CPBL'},{sport:'football'},{season:2026},{kind:'real'},{source:'grid',sport:'lol',league:'CS2'},{source:'football-data',sport:'football',league:'歐冠'}])assert.throws(()=>stageSchedulePreflight({...batch,...b}));});
+test('strict offset dates, duplicate IDs, valid scores and no false 0 score',()=>{for(const b of [{observedAt:'2026-02-30T00:00:00Z'},{events:[ev,ev]},{events:[{...ev,startAt:'2026-12-26T05:00:00'}]},{events:[{...ev,status:'final',homeScore:0}]},{events:[{...ev,homeScore:0}]},{events:[{...ev,status:'other'}]},{events:[{...ev,away:ev.home}]}])assert.throws(()=>stageSchedulePreflight({...batch,...b}));const x=stageSchedulePreflight({...batch,events:[{...ev,status:'final',homeScore:0,awayScore:3}]});assert.equal(x.rows[0].event.homeScore,0);assert.equal(x.rows[0].publishable,false)});
+test('no untrusted extra provider fields retained',()=>{const x=stageSchedulePreflight({...batch,events:[{...ev,home:{...ev.home,logo:'untrusted'},url:'untrusted'}]});assert.equal(JSON.stringify(x).includes('untrusted'),false)});

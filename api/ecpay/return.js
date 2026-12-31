@@ -26,6 +26,13 @@ export default async function handler(req, res) {
     if (order.environment !== config.mode) return res.status(409).send("ORDER_ENV_MISMATCH");
     if (Number(fields.TradeAmt || 0) !== Number(order.amount)) return res.status(400).send("AMOUNT_MISMATCH");
 
+    // Keep first genuine settlement evidence intact across delayed or duplicate callbacks.
+    if (order.status === "paid") {
+      if (order.ecpay_trade_no && fields.TradeNo && String(fields.TradeNo) !== String(order.ecpay_trade_no))
+        return res.status(409).send("TRADE_NO_MISMATCH");
+      return res.status(200).send("1|OK");
+    }
+
     // 綠界官方定義：SimulatePaid=1 僅用於驗證 ReturnURL，並非真實付款。
     // 無論 STAGE 或 production 都不可因此把訂單改成 paid 或交付內容。
     if (isSimulatedPayment(fields)) {
