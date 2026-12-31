@@ -52,8 +52,8 @@ export async function existingAnalystIdentity({req,env,config,adapter,decodeSess
  return {subject:member.user_id,analystId:member.analyst_id,canManagePrices:await store.accountCapability()===true};
 }
 // Display only, never a settlement or room closure. Require stable provider ID,
-// both team names and exact start timestamp to agree; stale/conflicting data is omitted.
-export function attachNbaScores(rooms,feed){
+// both team names and exact start timestamp to agree; conflicting data is omitted and stale live data is explicitly marked.
+export function attachNbaScores(rooms,feed,now=Date.now()){
  const matches=new Map(),dupes=new Set();
  for(const s of feed?.snapshots??[])for(const e of s.events??[]){
   if(matches.has(e.id))dupes.add(e.id);else matches.set(e.id,e);
@@ -62,7 +62,7 @@ export function attachNbaScores(rooms,feed){
   if(r.sport!=='NBA')return r;
   const e=matches.get(r.id.slice(4));
   if(!e||dupes.has(e.id)||e.demo!==false||e.home!==r.home||e.away!==r.away||Date.parse(e.startAt)!==Date.parse(r.starts_at)||
-  !['live','final'].includes(e.status)||![e.homeScore,e.awayScore].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=500)||!date(e.updatedAt))return r;
-  return {...r,score:{home:e.homeScore,away:e.awayScore,status:e.status,observedAt:e.updatedAt,source:'既有 NBA 比分來源'}};
+  !['live','final'].includes(e.status)||![e.homeScore,e.awayScore].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=500)||!date(e.updatedAt)||Date.parse(e.updatedAt)>now+120000)return r;
+  return {...r,score:{home:e.homeScore,away:e.awayScore,status:e.status==='live'&&now-Date.parse(e.updatedAt)>10*60000?'stale':e.status,observedAt:e.updatedAt,source:'既有 NBA 比分來源'}};
  });
 }
