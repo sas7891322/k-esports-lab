@@ -48,7 +48,7 @@ export async function existingAnalystIdentity({req,env,config,adapter,decodeSess
  const c=config(env);if(!c||new URL(req.url).origin!==c.origin)return null;
  const cookie=decodeSession(req.headers.get('cookie')??'');if(!cookie)return null;
  const {member,store}=await adapter(c).authenticate(cookie);
- if(member?.active!==true||!key(member.analyst_id)||typeof member.user_id!=='string'||!member.user_id)return null;
+ if(member?.active!==true||!((member.role==='admin'&&member.analyst_id===null)||key(member.analyst_id))||typeof member.user_id!=='string'||!member.user_id)return null;
  return {subject:member.user_id,analystId:member.analyst_id,canManagePrices:await store.accountCapability()===true};
 }
 // Display only, never a settlement or room closure. Require stable provider ID,
