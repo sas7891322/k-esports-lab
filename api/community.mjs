@@ -24,11 +24,14 @@ export async function handler(req){
  try{
   const q=neon(db,{fetchOptions:{signal:AbortSignal.timeout(8000)}});
   const token=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
-  const m=validToken(token)?(await q`SELECT m.id,m.username,m.suspended,m.muted_until FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0]:null;
+  const m=validToken(token)?(await q`SELECT m.id,m.username,m.suspended,m.muted_until,COALESCE(r.role,'member') AS role FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id LEFT JOIN ap_community.member_roles r ON r.member_id=m.id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0]:null;
   const limit=async(key,max,seconds)=>{const rows=await q`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${digest(key)},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN now() ELSE rl.window_start END RETURNING attempts`;return Number(rows[0]?.attempts)<=max;};
   const ip=(req.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim().slice(0,64);
   const grants=async()=>m?await q`SELECT kind,article_id,starts_at,expires_at,revoked_at FROM ap_community.grants WHERE member_id=${m.id} AND revoked_at IS NULL AND expires_at>now()`:[];
-  if(!post&&a==='session')return json({member:m?{username:m.username,muted_until:m.muted_until}:null,grants:await grants()});
+  if(!post&&a==='session'){
+   const warnings=m?await q`SELECT reason,created_at FROM ap_community.moderation_log WHERE target_id=${m.id} AND action='warn' ORDER BY created_at DESC LIMIT 5`:[];
+   return json({member:m?{username:m.username,role:m.role,muted_until:m.muted_until}:null,grants:await grants(),warnings});
+  }
   if(post&&['register','login'].includes(a)){
    if(!validUser(b.username)||!validPassword(b.password))return json({error:'INVALID_CREDENTIALS'},400);
    const username=b.username.toLowerCase();
@@ -45,14 +48,14 @@ export async function handler(req){
   if(!post&&a==='messages'){
    const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
    const room=(await q`SELECT id,finished_at FROM ap_community.rooms WHERE id=${id} AND preview_fixture`)[0];if(!room)return json({error:'NOT_FOUND'},404);
-   const messages=await q`SELECT x.id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
+   const messages=await q`SELECT x.id::text AS id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
    return json({messages,canChat:canChat(room,m)});
   }
   if(!post&&a==='room'){
    const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
    const room=(await q`SELECT * FROM ap_community.rooms WHERE id=${id} AND preview_fixture`)[0];if(!room)return json({error:'NOT_FOUND'},404);
    const as=await q`SELECT id,author,title,access,published_at FROM ap_community.articles WHERE room_id=${id} AND preview_fixture ORDER BY published_at,id LIMIT 50`;
-   const msgs=await q`SELECT x.id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
+   const msgs=await q`SELECT x.id::text AS id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
    const gs=await grants();return json({room,articles:as.map(x=>({...card(x),unlocked:entitlement(m,x,gs)})),messages:msgs,canChat:canChat(room,m),notice:NOTICE});
   }
   if(!post&&a==='article'){
@@ -62,6 +65,34 @@ export async function handler(req){
    const row=(await q`SELECT body FROM ap_community.articles WHERE id=${id} AND preview_fixture`)[0];return json({...card(article),body:row.body});
   }
   if(!m)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(!post&&a==='publish-catalog'){
+   if(m.role!=='analyst')return json({error:'FORBIDDEN'},403);
+   return json({matches:await q`SELECT id,sport,home,away,starts_at FROM ap_community.match_catalog WHERE starts_at>now() AND finished_at IS NULL ORDER BY starts_at LIMIT 20`});
+  }
+  if(post&&a==='publish'){
+   if(m.role!=='analyst')return json({error:'FORBIDDEN'},403);
+   if(!roomId(b.id)||typeof b.title!=='string'||b.title.trim().length<1||b.title.trim().length>80||typeof b.body!=='string'||b.body.trim().length<1||b.body.trim().length>2000||!['public','locked'].includes(b.access))return json({error:'INVALID_INPUT'},400);
+   if(!await limit('publish:'+m.id,8,3600))return json({error:'TRY_LATER'},429);
+   const rows=await q`SELECT * FROM ap_community.preview_publish(${digest(token)},${b.id},${b.title.trim()},${b.body.trim()},${b.access})`;
+   return rows.length===1?json({ok:true,room:rows[0].room_id,article:rows[0].article_id}):json({error:'NOT_PUBLISHABLE'},409);
+  }
+  if(post&&a==='report'){
+   if(typeof b.messageId!=='string'||!/^\d{1,18}$/.test(b.messageId)||typeof b.reason!=='string'||b.reason.trim().length<1||b.reason.trim().length>200)return json({error:'INVALID_INPUT'},400);
+   if(!await limit('report:'+m.id,10,3600))return json({error:'TRY_LATER'},429);
+   const rows=await q`INSERT INTO ap_community.reports(message_id,reporter_id,reason) SELECT id,${m.id},${b.reason.trim()} FROM ap_community.messages WHERE id=${b.messageId}::bigint AND hidden_at IS NULL AND member_id<>${m.id} ON CONFLICT(message_id,reporter_id) DO NOTHING RETURNING id`;
+   return rows.length?json({ok:true}):json({error:'REPORT_UNAVAILABLE'},409);
+  }
+  if(!post&&a==='reports'){
+   if(m.role!=='moderator')return json({error:'FORBIDDEN'},403);
+   return json({reports:await q`SELECT r.id,r.message_id::text AS message_id,r.reason,r.created_at,x.body,x.room_id,m.username FROM ap_community.reports r JOIN ap_community.messages x ON x.id=r.message_id JOIN ap_community.members m ON m.id=x.member_id WHERE r.resolved_at IS NULL ORDER BY r.created_at LIMIT 50`});
+  }
+  if(post&&a==='moderate'){
+   if(m.role!=='moderator')return json({error:'FORBIDDEN'},403);
+   if(typeof b.messageId!=='string'||!/^\d{1,18}$/.test(b.messageId)||!['warn','hide','mute','suspend'].includes(b.operation)||typeof b.reason!=='string'||b.reason.trim().length<1||b.reason.trim().length>200)return json({error:'INVALID_INPUT'},400);
+   if(!await limit('moderate:'+m.id,30,3600))return json({error:'TRY_LATER'},429);
+   const rows=await q`SELECT ap_community.preview_moderate(${digest(token)},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`;
+   return rows[0]?.ok?json({ok:true}):json({error:'FORBIDDEN'},403);
+  }
   if(post&&a==='message'){
    if(!roomId(b.id)||typeof b.body!=='string'||b.body.trim().length<1||b.body.trim().length>400||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(b.body))return json({error:'INVALID_MESSAGE'},400);
    if(!await limit('chat:'+m.id,8,60))return json({error:'TRY_LATER'},429);
