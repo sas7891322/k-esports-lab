@@ -1,5 +1,6 @@
 import {neon} from '@neondatabase/serverless';
-import {legacyPublicRooms} from '../arena-pulse/server/community-legacy-bridge.mjs';
+import {fetchFeed} from '../arena-pulse/public/nba-feed-core.mjs';
+import {legacyPublicRooms,attachNbaScores} from '../arena-pulse/server/community-legacy-bridge.mjs';
 import {previewConfig,validUser,validPassword,hashPassword,checkPassword,digest,newToken,validToken,canChat,entitlement,card,addMonths,PLANS,NOTICE,validPriceInput} from '../arena-pulse/server/community-core.mjs';
 const cookieName='__Host-ap-community-preview';
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra}});
@@ -19,7 +20,7 @@ export async function handler(req){
  if(!db)return json({error:'ISOLATED_DB_NOT_CONFIGURED'},503);
  if(a==='legacy-public-rooms'&&req.method==='GET'){
   if(req.headers.get('sec-fetch-site')&&!['same-origin','none'].includes(req.headers.get('sec-fetch-site')))return json({error:'ORIGIN_DENIED'},403);
-  try{return json({rooms:await legacyPublicRooms(),readOnly:true});}catch{return json({error:'FEED_UNAVAILABLE'},503);}
+  try{const [rooms,score]=await Promise.allSettled([legacyPublicRooms(),fetchFeed()]);if(rooms.status!=='fulfilled')throw Error();return json({rooms:score.status==='fulfilled'?attachNbaScores(rooms.value,score.value):rooms.value,readOnly:true,scoresAvailable:score.status==='fulfilled'});}catch{return json({error:'FEED_UNAVAILABLE'},503);}
  }
  const post=req.method==='POST';
  if(!post&&req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
