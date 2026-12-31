@@ -1,5 +1,6 @@
 import {neon} from '@neondatabase/serverless';
-import {previewConfig,validUser,validPassword,hashPassword,checkPassword,digest,newToken,validToken,canChat,entitlement,card,addMonths,PLANS,NOTICE} from '../arena-pulse/server/community-core.mjs';
+import {legacyPublicRooms} from '../arena-pulse/server/community-legacy-bridge.mjs';
+import {previewConfig,validUser,validPassword,hashPassword,checkPassword,digest,newToken,validToken,canChat,entitlement,card,addMonths,PLANS,NOTICE,validPriceInput} from '../arena-pulse/server/community-core.mjs';
 const cookieName='__Host-ap-community-preview';
 const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra}});
 const cookie=(token='',age=0)=>cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
@@ -16,6 +17,10 @@ export async function handler(req){
   catch{return json({enabled:false,preview:true,payments:false,configured:true,error:'SERVICE_UNAVAILABLE'},503);}
  }
  if(!db)return json({error:'ISOLATED_DB_NOT_CONFIGURED'},503);
+ if(a==='legacy-public-rooms'&&req.method==='GET'){
+  if(req.headers.get('sec-fetch-site')&&!['same-origin','none'].includes(req.headers.get('sec-fetch-site')))return json({error:'ORIGIN_DENIED'},403);
+  try{return json({rooms:await legacyPublicRooms(),readOnly:true});}catch{return json({error:'FEED_UNAVAILABLE'},503);}
+ }
  const post=req.method==='POST';
  if(!post&&req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
  if(post&&(req.headers.get('origin')!==url.origin||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')))return json({error:'ORIGIN_DENIED'},403);
@@ -28,6 +33,11 @@ export async function handler(req){
   const limit=async(key,max,seconds)=>{const rows=await q`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${digest(key)},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN now() ELSE rl.window_start END RETURNING attempts`;return Number(rows[0]?.attempts)<=max;};
   const ip=(req.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim().slice(0,64);
   const grants=async()=>m?await q`SELECT kind,article_id,starts_at,expires_at,revoked_at FROM ap_community.grants WHERE member_id=${m.id} AND revoked_at IS NULL AND expires_at>now()`:[];
+  if(!post&&a==='prices'){
+   const plans=await q`SELECT months,amount_twd,revision FROM ap_community.subscription_prices ORDER BY months`;
+   const manager=m&&(await q`SELECT ap_community.preview_price_manager(${digest(token)}) AS allowed`)[0]?.allowed===true;
+   return json({plans,canManage:!!manager,payments:false});
+  }
   if(!post&&a==='session'){
    const warnings=m?await q`SELECT reason,created_at FROM ap_community.moderation_log WHERE target_id=${m.id} AND action='warn' ORDER BY created_at DESC LIMIT 5`:[];
    return json({member:m?{username:m.username,role:m.role,muted_until:m.muted_until}:null,grants:await grants(),warnings});
@@ -65,6 +75,13 @@ export async function handler(req){
    const row=(await q`SELECT body FROM ap_community.articles WHERE id=${id} AND preview_fixture`)[0];return json({...card(article),body:row.body});
   }
   if(!m)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(post&&a==='set-price'){
+   if(!validPriceInput(b))return json({error:'INVALID_INPUT'},400);
+   if(!(await q`SELECT ap_community.preview_price_manager(${digest(token)}) AS allowed`)[0]?.allowed)return json({error:'FORBIDDEN'},403);
+   if(!await limit('pricing:'+m.id,20,3600))return json({error:'TRY_LATER'},429);
+   const result=(await q`SELECT ap_community.preview_price_set(${digest(token)},${b.months}::int,${b.amount}::int,${b.revision}::int) AS ok`)[0];
+   return result?.ok?json({ok:true,payments:false}):json({error:'PRICE_CONFLICT'},409);
+  }
   if(!post&&a==='publish-catalog'){
    if(m.role!=='analyst')return json({error:'FORBIDDEN'},403);
    return json({matches:await q`SELECT id,sport,home,away,starts_at FROM ap_community.match_catalog WHERE starts_at>now() AND finished_at IS NULL ORDER BY starts_at LIMIT 20`});
