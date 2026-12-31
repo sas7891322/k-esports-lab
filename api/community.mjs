@@ -1,0 +1,72 @@
+import {neon} from '@neondatabase/serverless';
+import {previewConfig,validUser,validPassword,hashPassword,checkPassword,digest,newToken,validToken,canChat,entitlement,card,addMonths,PLANS,NOTICE} from '../arena-pulse/server/community-core.mjs';
+const cookieName='__Host-ap-community-preview';
+const json=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra}});
+const cookie=(token='',age=0)=>cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
+const roomId=v=>typeof v==='string'&&/^[a-zA-Z0-9:_-]{1,120}$/.test(v);
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+export async function handler(req){
+ const url=new URL(req.url),db=previewConfig(process.env),a=url.searchParams.get('action');
+ const host=process.env.VERCEL_URL,branch='k-esports-lab-git-arena-pulse-community-development-zk98.vercel.app';
+ if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='arena-pulse-community-development'||process.env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||process.env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab')return json({error:'NOT_FOUND'},404);
+ if(![host,branch].includes(url.hostname))return json({error:'ORIGIN_DENIED'},403);
+ if(a==='status'&&req.method==='GET')return json({enabled:!!db,preview:true,payments:false,testGrants:!!db&&process.env.AP_COMMUNITY_TEST_GRANTS==='true'});
+ if(!db)return json({error:'ISOLATED_DB_NOT_CONFIGURED'},503);
+ const post=req.method==='POST';
+ if(!post&&req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
+ if(post&&(req.headers.get('origin')!==url.origin||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')))return json({error:'ORIGIN_DENIED'},403);
+ const site=req.headers.get('sec-fetch-site');if(site&&site!=='same-origin'&&site!=='none')return json({error:'ORIGIN_DENIED'},403);
+ let b={};if(post){try{const reader=req.body?.getReader();if(!reader)throw Error();let total=0,pieces=[];while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>4096){await reader.cancel();return json({error:'TOO_LARGE'},413)}pieces.push(value)}b=JSON.parse(Buffer.concat(pieces,total).toString('utf8'));if(!b||typeof b!=='object'||Array.isArray(b))throw Error()}catch{return json({error:'INVALID_INPUT'},400)}}
+ try{
+  const q=neon(db,{fetchOptions:{signal:AbortSignal.timeout(8000)}});
+  const token=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+  const m=validToken(token)?(await q`SELECT m.id,m.username,m.suspended,m.muted_until FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0]:null;
+  const limit=async(key,max,seconds)=>{const rows=await q`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${digest(key)},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN now() ELSE rl.window_start END RETURNING attempts`;return Number(rows[0]?.attempts)<=max;};
+  const ip=(req.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim().slice(0,64);
+  const grants=async()=>m?await q`SELECT kind,article_id,starts_at,expires_at,revoked_at FROM ap_community.grants WHERE member_id=${m.id} AND revoked_at IS NULL AND expires_at>now()`:[];
+  if(!post&&a==='session')return json({member:m?{username:m.username,muted_until:m.muted_until}:null,grants:await grants()});
+  if(post&&['register','login'].includes(a)){
+   if(!validUser(b.username)||!validPassword(b.password))return json({error:'INVALID_CREDENTIALS'},400);
+   const username=b.username.toLowerCase();
+   if(!await limit('auth-ip:'+ip,12,900)||!await limit('auth-user:'+username,6,900))return json({error:'TRY_LATER'},429);
+   let member;
+   if(a==='register'){const hash=hashPassword(b.password);member=(await q`INSERT INTO ap_community.members(username,password_hash) VALUES(${username},${hash}) ON CONFLICT(username) DO NOTHING RETURNING id,username,suspended`)[0];if(!member)return json({error:'ACCOUNT_UNAVAILABLE'},409);}
+   else{member=(await q`SELECT id,username,password_hash,suspended FROM ap_community.members WHERE username=${username}`)[0];if(!member||member.suspended||!checkPassword(b.password,member.password_hash))return json({error:'INVALID_CREDENTIALS'},401);}
+   if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;
+   const t=newToken();await q`INSERT INTO ap_community.sessions(token_hash,member_id,expires_at) VALUES(${digest(t)},${member.id},now()+interval '12 hours')`;
+   return json({member:{username:member.username}},200,{'Set-Cookie':cookie(t,43200)});
+  }
+  if(post&&a==='logout'){if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;return json({ok:true},200,{'Set-Cookie':cookie()});}
+  if(!post&&a==='rooms'){const rows=await q`SELECT r.id,r.sport,r.home,r.away,r.starts_at,r.finished_at,count(a.id)::int AS articles FROM ap_community.rooms r JOIN ap_community.articles a ON a.room_id=r.id WHERE r.preview_fixture AND a.preview_fixture GROUP BY r.id ORDER BY r.starts_at DESC LIMIT 50`;return json({rooms:rows});}
+  if(!post&&a==='room'){
+   const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
+   const room=(await q`SELECT * FROM ap_community.rooms WHERE id=${id} AND preview_fixture`)[0];if(!room)return json({error:'NOT_FOUND'},404);
+   const as=await q`SELECT id,author,title,access,published_at FROM ap_community.articles WHERE room_id=${id} AND preview_fixture ORDER BY published_at,id LIMIT 50`;
+   const msgs=await q`SELECT x.id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
+   const gs=await grants();return json({room,articles:as.map(x=>({...card(x),unlocked:entitlement(m,x,gs)})),messages:msgs,canChat:canChat(room,m),notice:NOTICE});
+  }
+  if(!post&&a==='article'){
+   const id=url.searchParams.get('id');if(!uuid(id))return json({error:'INVALID_ARTICLE'},400);
+   const article=(await q`SELECT id,author,title,access,published_at FROM ap_community.articles WHERE id=${id} AND preview_fixture`)[0];if(!article)return json({error:'NOT_FOUND'},404);
+   if(!entitlement(m,article,await grants()))return json({error:'LOCKED'},403);
+   const row=(await q`SELECT body FROM ap_community.articles WHERE id=${id} AND preview_fixture`)[0];return json({...card(article),body:row.body});
+  }
+  if(!m)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(post&&a==='message'){
+   if(!roomId(b.id)||typeof b.body!=='string'||b.body.trim().length<1||b.body.trim().length>400||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(b.body))return json({error:'INVALID_MESSAGE'},400);
+   if(!await limit('chat:'+m.id,8,60))return json({error:'TRY_LATER'},429);
+   const rows=await q`INSERT INTO ap_community.messages(room_id,member_id,body) SELECT r.id,m.id,${b.body.trim()} FROM ap_community.rooms r CROSS JOIN ap_community.members m WHERE r.id=${b.id} AND r.preview_fixture AND m.id=${m.id} AND NOT m.suspended AND (m.muted_until IS NULL OR m.muted_until<=now()) AND (r.finished_at IS NULL OR r.finished_at+interval '24 hours'>now()) RETURNING id`;
+   return rows.length?json({ok:true}):json({error:'READ_ONLY_OR_MUTED'},403);
+  }
+  if(post&&a==='test-grant'){
+   if(process.env.AP_COMMUNITY_TEST_GRANTS!=='true')return json({error:'DISABLED'},403);
+   if(!await limit('test-grant:'+m.id,8,3600))return json({error:'TRY_LATER'},429);
+   const now=new Date().toISOString();
+   if(b.kind==='subscription'&&PLANS.includes(b.months)){await q`INSERT INTO ap_community.grants(member_id,kind,starts_at,expires_at,source) VALUES(${m.id},'subscription',${now},${addMonths(now,b.months)},'preview_fixture')`;return json({ok:true,testOnly:true});}
+   if(b.kind==='article'&&uuid(b.id)){const rows=await q`INSERT INTO ap_community.grants(member_id,kind,article_id,starts_at,expires_at,source) SELECT ${m.id},'article',id,now(),now()+interval '1 day','preview_fixture' FROM ap_community.articles WHERE id=${b.id} AND preview_fixture AND access='locked' RETURNING id`;return rows.length?json({ok:true,testOnly:true}):json({error:'NOT_FOUND'},404);}
+   return json({error:'INVALID_GRANT'},400);
+  }
+  return json({error:'NOT_FOUND'},404);
+ }catch{return json({error:'SERVICE_UNAVAILABLE'},503);}
+}
+export const GET=handler,POST=handler;
