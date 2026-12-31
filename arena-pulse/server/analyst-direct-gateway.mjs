@@ -1,10 +1,11 @@
 import {analystDeploymentAllowed} from './analyst-deployment-scope.mjs';
-// Narrow connection credential: no table grants, only six dedicated SQL RPCs.
+// Narrow connection credential: no table grants, only nine dedicated SQL RPCs.
 // Never import the credential into public JS; no Git write access.
 import {reject} from './analyst-member-core.mjs';
 export function directConfig(env){
  if(!analystDeploymentAllowed(env))return null;
- try{const u=new URL(env.AP_DIRECT_DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||u.username!=='ap_direct_gateway'||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.pathname!=='/neondb'||u.searchParams.get('sslmode')!=='require')return null;return u.toString();}catch{return null;}
+ const expectedRole=env.VERCEL_GIT_REPO_SLUG==='k-esports-lab'?(env.VERCEL_ENV==='production'?'ap_kel_production_gateway':'ap_kel_preview_gateway'):'ap_direct_gateway';
+ try{const u=new URL(env.AP_DIRECT_DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||u.username!==expectedRole||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.pathname!=='/neondb'||u.searchParams.get('sslmode')!=='require')return null;return u.toString();}catch{return null;}
 }
 export async function directGateway(env,connect){
  const url=directConfig(env);if(!url)return null;
