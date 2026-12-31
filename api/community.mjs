@@ -10,7 +10,11 @@ export async function handler(req){
  const host=process.env.VERCEL_URL,branch='k-esports-lab-git-arena-pulse-community-development-zk98.vercel.app';
  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='arena-pulse-community-development'||process.env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||process.env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab')return json({error:'NOT_FOUND'},404);
  if(![host,branch].includes(url.hostname))return json({error:'ORIGIN_DENIED'},403);
- if(a==='status'&&req.method==='GET')return json({enabled:!!db,preview:true,payments:false,testGrants:!!db&&process.env.AP_COMMUNITY_TEST_GRANTS==='true'});
+ if(a==='status'&&req.method==='GET'){
+  if(!db)return json({enabled:false,preview:true,payments:false,testGrants:false});
+  try{const q=neon(db,{fetchOptions:{signal:AbortSignal.timeout(8000)}});const row=(await q`SELECT current_user AS role, EXISTS(SELECT 1 FROM ap_community.rooms WHERE preview_fixture) AS ready`)[0];if(row?.role!=='ap_community_preview'||!row.ready)throw Error();return json({enabled:true,preview:true,payments:false,testGrants:process.env.AP_COMMUNITY_TEST_GRANTS==='true'});}
+  catch{return json({enabled:false,preview:true,payments:false,configured:true,error:'SERVICE_UNAVAILABLE'},503);}
+ }
  if(!db)return json({error:'ISOLATED_DB_NOT_CONFIGURED'},503);
  const post=req.method==='POST';
  if(!post&&req.method!=='GET')return json({error:'METHOD_NOT_ALLOWED'},405);
@@ -38,6 +42,12 @@ export async function handler(req){
   }
   if(post&&a==='logout'){if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;return json({ok:true},200,{'Set-Cookie':cookie()});}
   if(!post&&a==='rooms'){const rows=await q`SELECT r.id,r.sport,r.home,r.away,r.starts_at,r.finished_at,count(a.id)::int AS articles FROM ap_community.rooms r JOIN ap_community.articles a ON a.room_id=r.id WHERE r.preview_fixture AND a.preview_fixture GROUP BY r.id ORDER BY r.starts_at DESC LIMIT 50`;return json({rooms:rows});}
+  if(!post&&a==='messages'){
+   const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
+   const room=(await q`SELECT id,finished_at FROM ap_community.rooms WHERE id=${id} AND preview_fixture`)[0];if(!room)return json({error:'NOT_FOUND'},404);
+   const messages=await q`SELECT x.id,x.body,x.created_at,m.username FROM (SELECT * FROM ap_community.messages WHERE room_id=${id} AND hidden_at IS NULL ORDER BY id DESC LIMIT 60) x JOIN ap_community.members m ON m.id=x.member_id ORDER BY x.id`;
+   return json({messages,canChat:canChat(room,m)});
+  }
   if(!post&&a==='room'){
    const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
    const room=(await q`SELECT * FROM ap_community.rooms WHERE id=${id} AND preview_fixture`)[0];if(!room)return json({error:'NOT_FOUND'},404);
