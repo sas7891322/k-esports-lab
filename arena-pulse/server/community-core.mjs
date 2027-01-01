@@ -17,3 +17,10 @@ export function addMonths(date,months){if(!PLANS.includes(months))throw Error('I
 export function previewConfig(env){if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!==BRANCH||env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab'||env.AP_COMMUNITY_ENABLED!=='true')return null;
  try{const u=new URL(env.AP_COMMUNITY_DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||u.username!=='ap_community_preview'||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.searchParams.get('sslmode')!=='require'||u.pathname!=='/neondb')return null;return u.toString();}catch{return null;}}
 export function validPriceInput(b){return !!b&&Object.keys(b).sort().join(',')==='amount,months,revision'&&PLANS.includes(b.months)&&Number.isSafeInteger(b.revision)&&b.revision>=0&&b.revision<=2147483646&&(b.amount===null||Number.isSafeInteger(b.amount)&&b.amount>=1&&b.amount<=100000);}
+// Production member records live privately in the original KEL database, with no
+// test fixtures. Reuse the existing server-only database credential; no new service.
+export function productionCommunityConfig(env){
+ if(env.VERCEL_ENV!=='production'||env.VERCEL_GIT_COMMIT_REF!=='main'||env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab'||env.AP_COMMUNITY_PRODUCTION_ENABLED!=='true')return null;
+ try{const u=new URL(env.DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||!u.username||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.searchParams.get('sslmode')!=='require'||u.pathname!=='/neondb')return null;return u.toString()}catch{return null}
+}
+export function communityCookieName(production){return production?'__Host-ap-community':'__Host-ap-community-preview'}

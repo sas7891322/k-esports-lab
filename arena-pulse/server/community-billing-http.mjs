@@ -4,7 +4,7 @@ import {neon} from '@neondatabase/serverless';
 import {getEcpayConfig} from '../../api/_lib/ecpay.js';
 import {config as analystConfig,adapter as analystAdapter,decodeSession} from './analyst-neon-adapter.mjs';
 import {existingAnalystIdentity} from './community-legacy-bridge.mjs';
-import {digest,validToken,validPriceInput} from './community-core.mjs';
+import {digest,validToken,validPriceInput,productionCommunityConfig} from './community-core.mjs';
 import {makeProductionBilling} from './community-billing-production.mjs';
 import {parseCallback,productionBillingEnabled} from './community-billing-core.mjs';
 const ORIGIN='https://k-esports-lab.vercel.app';
@@ -12,10 +12,6 @@ const COOKIE='__Host-ap-community';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const plain=(value,status=200)=>new Response(value,{status,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
 async function read(req,max){const reader=req.body?.getReader();if(!reader)throw Error('INVALID_INPUT');let n=0,parts=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('INVALID_INPUT')}parts.push(value)}return Buffer.concat(parts,n).toString('utf8');}
-function memberDb(env){
- const u=new URL(env.AP_COMMUNITY_PRODUCTION_DATABASE_URL);if(!['postgres:','postgresql:'].includes(u.protocol)||u.username!=='ap_community_production'||!u.password||!/^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$/.test(u.hostname)||u.searchParams.get('sslmode')!=='require'||u.pathname!=='/neondb')throw Error('PRODUCTION_MEMBER_STORE_UNAVAILABLE');
- return neon(u.toString(),{fetchOptions:{signal:AbortSignal.timeout(8000)}});
-}
 async function currentMember(req,q){
  const token=(req.headers.get('cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
  if(!validToken(token))return null;
@@ -34,7 +30,7 @@ export async function productionBillingRequest(req,env=process.env){
   if(!['GET','POST'].includes(req.method))return json({error:'METHOD_NOT_ALLOWED'},405);
   const site=req.headers.get('sec-fetch-site');if(site&&!['same-origin','none'].includes(site))return json({error:'ORIGIN_DENIED'},403);
   if(req.method==='POST'&&(req.headers.get('origin')!==ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??'')))return json({error:'ORIGIN_DENIED'},403);
-  if(req.method==='GET'&&a==='billing-prices')return json({plans:await q`SELECT months,amount_twd,revision FROM ap_billing.plans ORDER BY months`,recurring:false});
+  if(req.method==='GET'&&a==='billing-prices'){let manager=false;try{manager=(await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession}))?.canManagePrices===true}catch{}return json({plans:await q`SELECT months,amount_twd,revision FROM ap_billing.plans ORDER BY months`,recurring:false,canManage:manager});}
   if(req.method==='POST'&&a==='billing-set-price'){
    const actor=await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession});
    if(!actor?.canManagePrices)return json({error:'FORBIDDEN'},403);
@@ -42,8 +38,17 @@ export async function productionBillingRequest(req,env=process.env){
    const r=(await q`SELECT ap_billing.set_plan(${actor.subject},${b.months},${b.amount},${b.revision}) AS ok`)[0];
    return r?.ok?json({ok:true}):json({error:'PRICE_CONFLICT'},409);
   }
-  const mq=memberDb(env),member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(!productionCommunityConfig(env))return json({error:'NOT_FOUND'},404);
+  const mq=q,member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
   if(req.method==='GET'&&a==='billing-history')return json({orders:await billing.history(member),activeUntil:await billing.activeUntil(member),recurring:false});
+  if(req.method==='GET'&&a==='billing-content'){
+   const id=u.searchParams.get('matchId');if(typeof id!=='string'||!/^[A-Za-z0-9:_-]{1,120}$/.test(id))return json({error:'INVALID_INPUT'},400);
+   if(!await billing.activeUntil(member)&&!await billing.hasLegacy(member,id))return json({error:'LOCKED'},403);
+   const m=(await q`SELECT data FROM public.matches WHERE id=${id} AND data->>'premium'='true'`)[0]?.data;
+   if(!m)return json({error:'NOT_FOUND'},404);
+   if(m.analysisPublished===false&&m.status!=='finished')return json({error:'ANALYSIS_NOT_PUBLISHED'},409);
+   return json({matchId:id,content:{conditions:m.conditions||'',risk:m.risk||'',keyPoint:m.keyPoint||m.matchup||'',recommendationPrimary:m.recommendationPrimary||'',prediction:m.prediction||''}});
+  }
   if(req.method!=='POST')return json({error:'NOT_FOUND'},404);
   const b=JSON.parse(await read(req,4096));if(!b||typeof b!=='object'||Array.isArray(b))return json({error:'INVALID_INPUT'},400);
   // Rate limit at the authenticated member boundary; no extra dependency.
