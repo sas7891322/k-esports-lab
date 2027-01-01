@@ -17,7 +17,7 @@ export async function publicationCatalog({member,store,now,data=loadCenterData()
   const group=sport==='NBA'?data.nba:data.football;
   for(const m of matchesReady(sport,group,now))if(!(directory.performanceRows??directory.rows).some(a=>a.sport===sport&&a.match.id===m.id&&a.analystId===authorId))add(sport,m,false);
  }
- let feedState='not-requested';
+ let feedState=data.publicationScheduleState??'not-requested';
  if(includeFeed&&sports.includes('NBA')&&scopeAvailable({...directory,directComplete:true},'NBA')){
   try{const feed=await feedReader();for(const m of unreviewedNbaMatches(feed,data.nba.events,now))add('NBA',m,true);feedState='checked';}
   catch{feedState='unavailable';}

@@ -11,6 +11,8 @@ import {nicknameAction,publicNicknames} from '../server/analyst-nickname-core.mj
 import {accountAction} from '../server/analyst-account-core.mjs';
 import {operationsReadiness} from '../server/analyst-operations-core.mjs';
 import {authorizedSettlementMachine} from '../server/analyst-auto-auth.mjs';
+import {publicationSchedule} from '../server/analyst-publication-schedule.mjs';
+import {inspectLive} from '../server/analyst-member-core.mjs';
 import {automaticSource} from '../server/analyst-auto-source.mjs';
 import {loadCenterData} from '../public/analyst-center-data.mjs';
 import {analystDirectory} from '../public/analyst-directory-data.mjs';
@@ -27,9 +29,10 @@ async function bodyOf(req){
  if(!body||typeof body!=='object'||Array.isArray(body))reject('INVALID_JSON');
  return body;
 }
-export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().toISOString(),check,openDirect=directGateway,autoSource=automaticSource,centerData=loadCenterData,directoryRegistry=analystDirectory}={}){
+export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().toISOString(),check,openDirect=directGateway,autoSource=automaticSource,centerData=loadCenterData,directoryRegistry=analystDirectory,scheduleSource=publicationSchedule}={}){
  // Server-only dependency injection for deterministic offline workflow tests.
  const domain=()=>({data:centerData(),registry:directoryRegistry});
+ const authorDomain=async now=>{const inputs=domain();return {...inputs,data:await scheduleSource({data:inputs.data,now,fetcher})};};
  return async function handler(req){
   const url=new URL(req.url),action=url.searchParams.get('action'),enabled=config(env);
   if(url.searchParams.getAll('action').length!==1||!actions.has(action))return json(404,{error:'NOT_FOUND'});
@@ -89,26 +92,27 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
    if(action==='publication-catalog'||action==='publication-feed'){
     const now=clock();let directRows=[],directPerformanceRows=[],directComplete=false,nicknames=null,historyState='unavailable';
     try{const gateway=await openDirect(env);const result=await directHistoryPage({gateway,now,...domain()});nicknames=await publicNicknames(gateway);directRows=result.rows;directPerformanceRows=result.performanceRows;directComplete=result.available&&!result.next;historyState=directComplete?'complete':result.available?'partial':'unavailable';}catch{/* Keep authoring available; no incomplete official totals. */}
-    const catalog=await publicationCatalog({member,store,now,includeFeed:action==='publication-feed',directRows,directPerformanceRows,directComplete,...domain()});
+    const catalog=await publicationCatalog({member,store,now,directRows,directPerformanceRows,directComplete,...await authorDomain(now)});
     return json(200,{...catalog,historyState,authorName:nicknames?.find(n=>n.analystId===catalog.authorId)?.nickname??catalog.authorName});
    }
    if(action==='daily-inbox'||action==='daily-save-batch')return json(200,await dailyInbox({member,store,now:clock(),...(action==='daily-save-batch'?{importToken:dailyImportToken(await bodyOf(req))}:{}),...(check?{check}:{})}));
    if(action==='editorial-queue'){
-    const now=clock(),queue=await editorialQueue({member,store,now}),releases=await releaseIndex(member,store),direct=await directStatus({member,store,gateway:await openDirect(env)});
+    const now=clock(),inputs=await authorDomain(now),queue=await editorialQueue({member,store,now}),releases=await releaseIndex(member,store),direct=await directStatus({member,store,gateway:await openDirect(env)});
     const author=direct.available?await publicationAuthor(member,store):null;
     for(const row of queue.rows){const p=direct.publications.find(x=>x.requestId===row.id);if(p){row.editorial={...row.editorial,stage:p.hiddenAt?'withdrawn':'direct-published',canSubmit:false,canAccept:false,canReturn:false,canHandoff:false,directPublication:p};}
-    else if(row.request?.operation==='article')row.editorial.canDirectPublish=!!author&&row.owned&&['draft','submitted','accepted'].includes(row.state)&&row.request.payload.analystId===author&&!!directEligibility(row.request,now);}
+    else if(row.request?.operation==='article')row.editorial.canDirectPublish=!!author&&row.owned&&['draft','submitted','accepted'].includes(row.state)&&row.request.payload.analystId===author&&!!directEligibility(row.request,now,inputs.data,inputs.registry);}
     return json(200,{...queue,releases,direct});
    }
    if(action==='direct-settlement-sync')return json(200,await directSettlementSync({member,store,gateway:await openDirect(env),body:await bodyOf(req),now:clock(),...domain()}));
-   if(action==='direct-publish')return json(200,await directPublish({member,store,gateway:await openDirect(env),body:await bodyOf(req),now:clock(),...domain()}));
+   if(action==='direct-publish'){const now=clock();return json(200,await directPublish({member,store,gateway:await openDirect(env),body:await bodyOf(req),now,...await authorDomain(now)}));}
    if(action==='direct-hide')return json(200,await directHide({member,store,gateway:await openDirect(env),body:await bodyOf(req)}));
    if(action==='release-preview'||action==='release-confirm')return json(200,await releaseAction({action,member,store,body:await bodyOf(req),now:clock()}));
    if(action==='editorial-handoff')return json(200,await editorialHandoff({member,store,body:await bodyOf(req),now:clock()}));
    if(action==='operations-readiness'){if([...url.searchParams.keys()].some(k=>k!=='action'))reject('INVALID_ACCOUNT_INPUT');return json(200,await operationsReadiness({member,store,openGateway:()=>openDirect(env),now:clock(),...domain()}));}
    if(action.startsWith('account-'))return json(200,await accountAction({action,member,store,body:isRead?undefined:await bodyOf(req)}));
    const body=await bodyOf(req);
-   const row=await mutate({action,body,member,store,now:clock(),...(check?{check}:{})});
+   const now=clock(),inputs=check?null:await authorDomain(now);
+   const row=await mutate({action,body,member,store,now,check:check??((request,time)=>inspectLive(request,time,inputs.data,inputs.registry))});
    return json(200,{row});
   }catch(e){const clear=e.status===401||e.status===403&&e.message==='NOT_AUTHORIZED';
    return json(e instanceof MemberError?e.status:500,{error:e instanceof MemberError?e.message:'SERVICE_UNAVAILABLE'},clear?{'Set-Cookie':sessionCookie()}:{});

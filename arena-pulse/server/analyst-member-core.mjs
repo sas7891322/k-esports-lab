@@ -21,13 +21,13 @@ export function normalizeOwnRequest(member,raw,now,check=inspectLive,editorial=f
  if(!['ready','preparation'].includes(verdict.state))reject('REQUEST_NOT_ELIGIBLE',409);
  return {req,verdict};
 }
-export function inspectLive(req,now){
- const data=loadCenterData();
+export function inspectLive(req,now,sourceData=loadCenterData(),registry=analystDirectory){
+ const data={...sourceData};
  // Normalize equivalent timezone representations before checking the reviewed kickoff.
  if(data.football) data.football={...data.football,events:data.football.events.map(m=>Number.isFinite(Date.parse(m.startAt))?{...m,startAt:new Date(m.startAt).toISOString()}:m)};
  const projection=projectCenter(data,now);
- if(req.operation==='article'&&directEligibility(req,now,data,analystDirectory))return {state:'ready',request:req};
- return inspectRequest(req,{data,projection,registry:analystDirectory},now);
+ if(req.operation==='article'&&directEligibility(req,now,data,registry))return {state:'ready',request:req};
+ return inspectRequest(req,{data,projection,registry},now);
 }
 export function assertVersion(row,version){
  if(!row||!Number.isInteger(version)||version<1||version!==row.version)reject('STALE_VERSION',409);

@@ -51,7 +51,7 @@ export function publicationUI({api,guard,msg,refresh}){
   if(result.stats){for(const [v,l] of [[result.stats.articles,'已證實發布'],[result.stats.decided,'已覆核方向'],[result.stats.rate===null?'—':(100*result.stats.rate).toFixed(1)+'%','長期命中率']]){const c=el('div');c.append(el('strong',String(v)),el('span',l));stats.append(c);}}
   else stats.append(el('p',result.historyState==='partial'?'歷史尚未完整載入；請在公開主頁分頁查看完整績效，不以部分紀錄計算命中率。':'公開績效資料暫不可驗證。','muted'));
   const history=el('a','查看完整公開績效','button secondary');history.href='/analysts.html?analyst='+encodeURIComponent(result.authorId);stats.append(history);
-  $('notice').textContent=result.feedState==='unavailable'?'NBA 補查來源暫不可用。':result.feedState==='checked'?'已補查免費 NBA 資料；待核對賽事不能發布。':result.matches.length?(directEnabled?'選擇運動、日期及賽事；已核對的可發布，其他可準備雲端草稿。':'自主發布暫不可用，仍可預覽與保存草稿。'):'目前沒有可用的已核對賽事，可補查 NBA 準備用資料。';
+  $('notice').textContent=result.feedState==='unavailable'?'NBA 最新賽程暫時無法取得；可按下方更新賽程重試。':result.feedState==='checked'?'NBA 賽程已自動更新；請選擇日期及賽事，開賽前可發布。':result.matches.length?(directEnabled?'選擇運動、日期及賽事；已核對的可發布，其他可準備雲端草稿。':'自主發布暫不可用，仍可預覽與保存草稿。'):'目前沒有可用的已核對賽事，可補查 NBA 準備用資料。';
  }
  async function load(){show(await api('publication-catalog'));invalidate();}
  function addRule(rule={market:'',side:''}){
