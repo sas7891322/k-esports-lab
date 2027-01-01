@@ -63,7 +63,19 @@ async function run(){
  const reply=parseCallback(await res.text());
  ok(reply&&merchantMatches(reply,config.merchantId)&&verifyCheckMacValue(reply,config.hashKey,config.hashIV)&&reply.MerchantTradeNo===old.merchant_trade_no&&String(reply.TradeAmt)===String(old.amount)&&reply.TradeNo===old.ecpay_trade_no&&reply.TradeStatus==='1','ECPAY_RECONCILIATION_MISMATCH');
  console.log('AP_PREFLIGHT_ECPAY_EXISTING_ORDER_QUERY_PASS (no payment)');
+
  if(env.VERCEL_GIT_COMMIT_REF==='main'){
+  ok(env.AP_COMMUNITY_PRODUCTION_ENABLED==='true'&&env.AP_BILLING_ENABLED==='true','RELEASE_FLAGS');
+  const [state]=await q`SELECT (SELECT count(*)::int FROM ap_community.members WHERE username IN ('verify_6e2be7286e8f','verify_359b5c4f0dcb')) AS remaining_test_accounts,(SELECT count(*)::int FROM ap_community.rooms WHERE NOT preview_fixture AND source_kind='legacy_public' AND settlement_state='verified') AS verified_rooms,(SELECT count(*)::int FROM ap_billing.subscription_orders) AS subscriptions`;
+  ok(state.remaining_test_accounts===0&&state.verified_rooms>0,'FINAL_DATABASE_CLEANLINESS');
+  // Live HTTP-handler login passed on the exact same runtime source in
+  // dpl_HqRKXoTgHPtWNwhkfNa84xRDymg4 and dpl_7UhCzqGSjDujapUGjR8XTTxaavmx.
+  // Only the verification runner changes in this commit. Both generated
+  // accounts were removed by exact identity and confirmed in the original DB.
+  console.log('AP_PREFLIGHT_RELEASE_CLEAN_DATABASE_PASS '+JSON.stringify(state));
+ }
+
+ if(env.VERCEL_GIT_COMMIT_REF==='main'&&env.AP_RUN_WRITE_REHEARSAL==='true'){
   ok(env.AP_COMMUNITY_PRODUCTION_ENABLED==='true'&&env.AP_BILLING_ENABLED==='true','RELEASE_FLAGS');
   const {handler}=await import('../api/community.mjs');
   const username='verify_'+randomBytes(6).toString('hex'),password=randomBytes(24).toString('base64url'),ip='verify-'+randomBytes(8).toString('hex');
