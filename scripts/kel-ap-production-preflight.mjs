@@ -63,5 +63,51 @@ async function run(){
  const reply=parseCallback(await res.text());
  ok(reply&&merchantMatches(reply,config.merchantId)&&verifyCheckMacValue(reply,config.hashKey,config.hashIV)&&reply.MerchantTradeNo===old.merchant_trade_no&&String(reply.TradeAmt)===String(old.amount)&&reply.TradeNo===old.ecpay_trade_no&&reply.TradeStatus==='1','ECPAY_RECONCILIATION_MISMATCH');
  console.log('AP_PREFLIGHT_ECPAY_EXISTING_ORDER_QUERY_PASS (no payment)');
+ if(env.VERCEL_GIT_COMMIT_REF==='main'){
+  ok(env.AP_COMMUNITY_PRODUCTION_ENABLED==='true'&&env.AP_BILLING_ENABLED==='true','RELEASE_FLAGS');
+  const {handler}=await import('../api/community.mjs');
+  const username='verify_'+randomBytes(6).toString('hex'),password=randomBytes(24).toString('base64url'),ip='verify-'+randomBytes(8).toString('hex');
+  let cookie='';
+  const req=async(action,method='GET',body,params={})=>{
+   const headers={'x-vercel-forwarded-for':ip,'sec-fetch-site':'same-origin'};
+   if(cookie)headers.cookie=cookie;
+   if(method==='POST'){headers.origin='https://k-esports-lab.vercel.app';headers['content-type']='application/json'}
+   const response=await handler(new Request('https://k-esports-lab.vercel.app/api/community?'+new URLSearchParams({action,...params}),{method,headers,...(method==='POST'?{body:JSON.stringify(body??{})}:{})}));
+   const data=await response.json();return {status:response.status,data,setCookie:response.headers.get('set-cookie')};
+  };
+  try{
+   const status=await req('status');ok(status.status===200&&status.data.enabled&&!status.data.preview&&status.data.payments&&!status.data.testGrants,'HTTP_STATUS');
+   const plans=await req('billing-prices');ok(plans.status===200&&plans.data.recurring===false&&plans.data.plans.length===3&&!plans.data.canManage,'HTTP_PLANS');
+   const unauth=await req('billing-history');ok(unauth.status===401,'HTTP_AUTH_GUARD');
+   const rooms=await req('rooms');ok(rooms.status===200&&rooms.data.sync?.ledger_available===true&&rooms.data.rooms.some(r=>r.source_kind==='legacy_public'&&r.settlement_state==='verified')&&rooms.data.rooms.every(r=>r.source_kind==='legacy_public'),'HTTP_REAL_ROOMS');
+   const room=await req('room','GET',undefined,{id:rooms.data.rooms[0].id});ok(room.status===200&&room.data.articles.length>0&&!room.data.room.preview_fixture,'HTTP_REAL_ROOM');
+   console.log('AP_PREFLIGHT_PRODUCTION_REAL_ROOMS_PASS '+rooms.data.rooms.length);
+
+   const register=await req('register','POST',{username,password});ok(register.status===200&&register.setCookie?.startsWith('__Host-ap-community=')&&register.setCookie.includes('HttpOnly')&&register.setCookie.includes('Secure'),'HTTP_REGISTER');
+   cookie=register.setCookie.split(';')[0];
+   let session=await req('session');ok(session.status===200&&session.data.member?.username===username,'HTTP_SESSION');
+   const history=await req('billing-history');ok(history.status===200&&history.data.orders.length===0&&!history.data.activeUntil,'HTTP_HISTORY');
+   const locked=await req('billing-content','GET',undefined,{matchId:old.match_id});ok(locked.status===403,'HTTP_LOCKED');
+   const catalog=await req('billing-catalog');ok(catalog.status===403,'HTTP_CATALOG_GUARD');
+   const claim=await req('billing-claim','POST',{order:'verification_not_a_real_order',matchId:'verification',token:randomBytes(24).toString('base64url')});ok(claim.status===403,'HTTP_CLAIM_GUARD');
+   const logout=await req('logout','POST');ok(logout.status===200,'HTTP_LOGOUT');
+   session=await req('session');ok(session.status===200&&session.data.member===null,'HTTP_LOGOUT_REVOKE');
+   cookie='';
+   const wrong=await req('login','POST',{username,password:password+'x'});ok(wrong.status===401,'HTTP_WRONG_PASSWORD');
+   const login=await req('login','POST',{username,password});ok(login.status===200&&login.setCookie?.startsWith('__Host-ap-community='),'HTTP_LOGIN');
+   cookie=login.setCookie.split(';')[0];
+   session=await req('session');ok(session.status===200&&session.data.member?.username===username,'HTTP_LOGIN_SESSION');
+   await req('logout','POST');
+   console.log('AP_PREFLIGHT_ACTUAL_PRODUCTION_HANDLER_LOGIN_PASS');
+  }finally{
+   await q.transaction([
+    q`DELETE FROM ap_community.sessions WHERE member_id IN(SELECT id FROM ap_community.members WHERE username=${username})`,
+    q`DELETE FROM ap_community.rate_limits WHERE key IN(${digest('auth-ip:'+ip)},${digest('auth-user:'+username)}) OR key IN(SELECT encode(sha256(convert_to('production-billing:'||id::text,'UTF8')),'hex') FROM ap_community.members WHERE username=${username})`,
+    q`DELETE FROM ap_community.members WHERE username=${username}`
+   ]);
+   ok((await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username=${username}) AS clean`)[0]?.clean,'HTTP_TEST_CLEANUP');
+  }
+ }
+
 }
 try{await run();console.log('AP_PRODUCTION_PREFLIGHT_PASS')}catch(e){console.error('AP_PRODUCTION_PREFLIGHT_BLOCKED '+(/^[A-Z0-9_]+$/.test(e?.message??'')?e.message:'INTEGRATION_UNAVAILABLE'));process.exitCode=1}

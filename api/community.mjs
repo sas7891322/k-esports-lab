@@ -13,7 +13,7 @@ export async function handler(req){
  const url=new URL(req.url),prod=process.env.VERCEL_ENV==='production',db=prod?productionCommunityConfig(process.env):previewConfig(process.env),a=url.searchParams.get('action');
  const cookieName=communityCookieName(prod),cookie=(token='',age=0)=>cookieName+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+age;
  const testGrants=!prod&&process.env.AP_COMMUNITY_TEST_GRANTS==='true';
- if(process.env.VERCEL_ENV==='production'&&['billing-callback','billing-claim','billing-history','billing-checkout','billing-prices','billing-set-price','billing-content'].includes(a))return productionBillingRequest(req);
+ if(process.env.VERCEL_ENV==='production'&&['billing-callback','billing-claim','billing-history','billing-checkout','billing-prices','billing-set-price','billing-content','billing-catalog'].includes(a))return productionBillingRequest(req);
  const host=process.env.VERCEL_URL,branch='k-esports-lab-git-arena-pulse-community-development-zk98.vercel.app';
  if(!prod&&(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='arena-pulse-community-development'||process.env.VERCEL_GIT_REPO_OWNER!=='sas7891322'||process.env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab'))return json({error:'NOT_FOUND'},404);
  if(prod?url.origin!=='https://k-esports-lab.vercel.app':![host,branch].includes(url.hostname))return json({error:'ORIGIN_DENIED'},403);

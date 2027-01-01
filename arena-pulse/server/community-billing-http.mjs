@@ -41,6 +41,11 @@ export async function productionBillingRequest(req,env=process.env){
   if(!productionCommunityConfig(env))return json({error:'NOT_FOUND'},404);
   const mq=q,member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
   if(req.method==='GET'&&a==='billing-history')return json({orders:await billing.history(member),activeUntil:await billing.activeUntil(member),recurring:false});
+  if(req.method==='GET'&&a==='billing-catalog'){
+   if(!await billing.activeUntil(member))return json({error:'LOCKED'},403);
+   const matches=await q`SELECT id,COALESCE(data->>'homeTeam',data->>'home',data->>'teamA','') AS home,COALESCE(data->>'awayTeam',data->>'away',data->>'teamB','') AS away,COALESCE(data->>'league','') AS league,COALESCE(data->>'date',data->>'startTime','') AS date FROM public.matches WHERE data->>'premium'='true' AND (data->>'analysisPublished' IS DISTINCT FROM 'false' OR data->>'status'='finished') ORDER BY COALESCE(data->>'date',data->>'startTime','') DESC,id LIMIT 100`;
+   return json({matches});
+  }
   if(req.method==='GET'&&a==='billing-content'){
    const id=u.searchParams.get('matchId');if(typeof id!=='string'||!/^[A-Za-z0-9:_-]{1,120}$/.test(id))return json({error:'INVALID_INPUT'},400);
    if(!await billing.activeUntil(member)&&!await billing.hasLegacy(member,id))return json({error:'LOCKED'},403);
