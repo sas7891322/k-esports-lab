@@ -25,7 +25,9 @@ test('all static ES module imports resolve locally; no external calls or credent
  const restricted=/\bfetch\s*\(|XMLHttpRequest|WebSocket\s*\(|document\.cookie|BALLDONTLIE_API_KEY/;
  if(['analyst-members.mjs','analyst-accounts.mjs'].includes(name)){
   assert.match(s,/fetch\('\/api\/analyst-members\?action='\+action,/);
-  assert.doesNotMatch(s.replace(/fetch\('\/api\/analyst-members\?action='\+action,/,'sameOriginGateway('),restricted);
+  const gatewayOnly=s.replace(/fetch\('\/api\/analyst-members\?action='\+action,/,'sameOriginGateway(');
+  const verifiedLogout=/fetch\('\/api\/community\?action=logout',\{method:'POST',credentials:'same-origin',headers:\{'content-type':'application\/json'\},body:'\{\}'\}\)/;
+  if(name==='analyst-members.mjs'){assert.match(s,verifiedLogout);assert.doesNotMatch(gatewayOnly.replace(verifiedLogout,'sameOriginLogout()'),restricted);}else assert.doesNotMatch(gatewayOnly,restricted);
   assert.doesNotMatch(s,/localStorage|sessionStorage|https?:\/\//);
  }else if(name==='analyst-center.mjs'){
   const allowed=/fetch\('\/api\/analyst-members\?action=direct-public-feed',\{credentials:'same-origin',cache:'no-store'\}\)/;
