@@ -6,6 +6,10 @@ const root=process.cwd(),ap=join(root,'arena-pulse','public'),dst=join(root,'dis
 assert.equal(root,resolve(root));assert.ok(existsSync(join(ap,'index.html')));assert.ok(existsSync(join(root,'payment-result.html')));
 const v=spawnSync(process.execPath,['scripts/kel-ap-verify.mjs'],{cwd:root,env:{PATH:process.env.PATH||'',TZ:'UTC',LANG:'C.UTF-8',NODE_ENV:'test'},stdio:'inherit',timeout:230000});
 if(v.status!==0)throw Error('CANDIDATE_VERIFICATION_FAILED');
+if(process.env.VERCEL_ENV==='production'){
+ const preflight=spawnSync(process.execPath,['scripts/kel-ap-production-preflight.mjs'],{cwd:root,env:process.env,stdio:'inherit',timeout:90000});
+ if(preflight.status!==0)throw Error('PRODUCTION_PREFLIGHT_FAILED');
+}
 rmSync(dst,{recursive:true,force:true});mkdirSync(dst);cpSync(ap,dst,{recursive:true});
 renameSync(join(dst,'admin.html'),join(dst,'ap-admin.html'));
 function walk(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(join(dir,x.name)):[join(dir,x.name)]);}

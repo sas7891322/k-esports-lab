@@ -1,0 +1,67 @@
+// Release gate: runs only in a production-targeted build; no checkout POST,
+// no merchant credential disclosure, no changes to public payment tables.
+import {neon} from '@neondatabase/serverless';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {getEcpayConfig,createCheckMacValue,verifyCheckMacValue,merchantMatches} from '../api/_lib/ecpay.js';
+import {hashPassword,checkPassword,digest,newToken} from '../arena-pulse/server/community-core.mjs';
+import {parseCallback,oneTimeCheckout} from '../arena-pulse/server/community-billing-core.mjs';
+const ok=(condition,code)=>{if(!condition)throw Error(code)};
+const env=process.env;
+async function run(){
+ ok(env.VERCEL_ENV==='production'&&env.VERCEL_GIT_REPO_OWNER==='sas7891322'&&env.VERCEL_GIT_REPO_SLUG==='k-esports-lab','PRODUCTION_SCOPE');
+ const config=getEcpayConfig();
+ ok(config.production&&config.configured&&config.publicSiteUrl==='https://k-esports-lab.vercel.app','MERCHANT_CONFIG');
+ const q=neon(env.DATABASE_URL,{fetchOptions:{signal:AbortSignal.timeout(12000)}});
+ const [schema]=await q`SELECT EXISTS(SELECT 1 FROM ap_community.production_marker WHERE id=1) AS member_ready,(SELECT count(*)::int FROM public.orders) AS orders,(SELECT count(*)::int FROM ap_billing.plans) AS plans,(SELECT count(*)::int FROM ap_community.rooms WHERE preview_fixture) AS fixtures`;
+ ok(schema?.member_ready&&schema.plans===3&&schema.fixtures===0,'DATABASE_SCHEMA');
+ const rows=await q`SELECT o.merchant_trade_no,o.match_id,o.amount,o.ecpay_trade_no,o.raw_result,ap_billing.valid_legacy(o.merchant_trade_no,o.match_id,o.client_token_hash,false) AS eligible FROM public.orders o WHERE o.environment='production' AND o.status='paid' ORDER BY o.paid_at DESC`;
+ ok(rows.length>0,'NO_EXISTING_PAID_ROWS');
+ const valid=rows.filter(r=>r.eligible&&merchantMatches(r.raw_result,config.merchantId)&&verifyCheckMacValue(r.raw_result,config.hashKey,config.hashIV));
+ console.log('AP_PREFLIGHT_LEDGER '+JSON.stringify({total:schema.orders,paid:rows.length,verified:valid.length,plans:schema.plans}));
+ ok(valid.length===rows.length,'LEGACY_SIGNATURE_OR_ENTITLEMENT_MISMATCH');
+ // Execute all membership and entitlement operations in a single transaction
+ // ending in a deliberately raised exception; no test identity or grant persists.
+ const user='verify_'+randomBytes(6).toString('hex'),member=randomUUID(),other=randomUUID(),password=randomBytes(24).toString('base64url'),hash=hashPassword(password),token=newToken(),tokenDigest=digest(token);
+ ok(checkPassword(password,hash)&&!checkPassword(password+'x',hash),'PASSWORD_CHECK');
+ const old=valid[0],sub='AP'+randomBytes(9).toString('hex').toUpperCase(),trade='V'+randomBytes(7).toString('hex').toUpperCase();
+ const quote=v=>"'"+String(v).replaceAll("'","''")+"'";
+ const str=`DO $ap$ DECLARE r ap_billing.plans%ROWTYPE; created record; prior timestamptz; BEGIN
+ INSERT INTO ap_community.members(id,username,password_hash) VALUES (${quote(member)},${quote(user)},${quote(hash)}),(${quote(other)},${quote(user+'_b')},${quote(hash)});
+ INSERT INTO ap_community.sessions(token_hash,member_id,expires_at) VALUES (${quote(tokenDigest)},${quote(member)},now()+interval '12 hours');
+ IF NOT EXISTS(SELECT 1 FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id WHERE s.token_hash=${quote(tokenDigest)} AND s.expires_at>now() AND NOT m.suspended AND m.password_hash=${quote(hash)}) THEN RAISE EXCEPTION 'SESSION_CHECK'; END IF;
+ IF EXISTS(SELECT 1 FROM ap_billing.legacy_claims WHERE order_no=${quote(old.merchant_trade_no)}) THEN RAISE EXCEPTION 'SAMPLE_ALREADY_BOUND'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.orders WHERE merchant_trade_no=${quote(old.merchant_trade_no)} AND ap_billing.claim_legacy(${quote(member)}::uuid,merchant_trade_no,match_id,client_token_hash,false)) THEN RAISE EXCEPTION 'LEGACY_CLAIM_CHECK'; END IF;
+ IF NOT ap_billing.member_has_legacy(${quote(member)}::uuid,${quote(old.match_id)}) OR ap_billing.member_has_legacy(${quote(other)}::uuid,${quote(old.match_id)}) THEN RAISE EXCEPTION 'LEGACY_ACCESS_CHECK'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM ap_billing.member_history(${quote(member)}::uuid) WHERE kind='legacy' AND state='paid') THEN RAISE EXCEPTION 'HISTORY_CHECK'; END IF;
+ SELECT * INTO r FROM ap_billing.plans WHERE months=1;
+ IF NOT ap_billing.set_plan('verification-only',1,99,r.revision) THEN RAISE EXCEPTION 'PRICE_CHECK'; END IF;
+ SELECT * INTO r FROM ap_billing.plans WHERE months=1;
+ SELECT * INTO created FROM ap_billing.create_subscription(${quote(member)}::uuid,${quote(sub)},1,r.revision);
+ IF created.amount_twd IS DISTINCT FROM 99 OR created.state IS DISTINCT FROM 'pending' THEN RAISE EXCEPTION 'SUBSCRIPTION_ORDER_CHECK'; END IF;
+ IF ap_billing.settle_subscription(${quote(sub)},98,${quote(trade)},repeat('A',64)) THEN RAISE EXCEPTION 'WRONG_AMOUNT_ACCEPTED'; END IF;
+ IF NOT ap_billing.settle_subscription(${quote(sub)},99,${quote(trade)},repeat('A',64)) THEN RAISE EXCEPTION 'SUBSCRIPTION_SETTLE_CHECK'; END IF;
+ SELECT expires_at INTO prior FROM ap_billing.subscription_orders WHERE order_no=${quote(sub)} AND state='paid';
+ IF prior IS NULL OR prior<=now() OR NOT ap_billing.settle_subscription(${quote(sub)},99,${quote(trade)},repeat('A',64)) THEN RAISE EXCEPTION 'SUBSCRIPTION_EXPIRY_CHECK'; END IF;
+ IF (SELECT expires_at FROM ap_billing.subscription_orders WHERE order_no=${quote(sub)})<>prior THEN RAISE EXCEPTION 'DUPLICATE_EXTENSION'; END IF;
+ DELETE FROM ap_community.sessions WHERE token_hash=${quote(tokenDigest)};
+ IF EXISTS(SELECT 1 FROM ap_community.sessions WHERE token_hash=${quote(tokenDigest)}) THEN RAISE EXCEPTION 'LOGOUT_CHECK'; END IF;
+ RAISE EXCEPTION 'AP_PREFLIGHT_ROLLBACK_OK';
+ END $ap$;`;
+ let rolledBack=false;
+ try{await q.query(str)}catch(e){rolledBack=e.message==='AP_PREFLIGHT_ROLLBACK_OK'}
+ ok(rolledBack,'TRANSACTION_ROLLBACK_CHECK');
+ const clean=await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.members WHERE id IN (${member}::uuid,${other}::uuid)) AND NOT EXISTS(SELECT 1 FROM ap_billing.subscription_orders WHERE order_no=${sub}) AND NOT EXISTS(SELECT 1 FROM ap_billing.legacy_claims WHERE member_id=${member}::uuid) AS clean`;
+ ok(clean[0]?.clean,'TEST_DATA_PERSISTED');
+ const form=oneTimeCheckout({order_no:sub,months:1,amount_twd:99,state:'pending'},config);
+ ok(form.url===config.checkoutUrl&&verifyCheckMacValue(form.fields,config.hashKey,config.hashIV)&&!Object.keys(form.fields).some(k=>/Period|Frequency|ExecTimes/i.test(k)),'CHECKOUT_SIGNATURE_CHECK');
+ console.log('AP_PREFLIGHT_MEMBER_BIND_SUBSCRIBE_ROLLBACK_PASS');
+ // Exactly one real, read-only ECPay QueryTradeInfo request for an existing paid order.
+ const fields={MerchantID:config.merchantId,MerchantTradeNo:old.merchant_trade_no,TimeStamp:String(Math.floor(Date.now()/1000))};
+ fields.CheckMacValue=createCheckMacValue(fields,config.hashKey,config.hashIV);
+ const res=await fetch('https://payment.ecpay.com.tw/Cashier/QueryTradeInfo/V5',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields),redirect:'error',signal:AbortSignal.timeout(10000)});
+ ok(res.ok,'ECPAY_QUERY_HTTP_'+res.status);
+ const reply=parseCallback(await res.text());
+ ok(reply&&merchantMatches(reply,config.merchantId)&&verifyCheckMacValue(reply,config.hashKey,config.hashIV)&&reply.MerchantTradeNo===old.merchant_trade_no&&String(reply.TradeAmt)===String(old.amount)&&reply.TradeNo===old.ecpay_trade_no&&reply.TradeStatus==='1','ECPAY_RECONCILIATION_MISMATCH');
+ console.log('AP_PREFLIGHT_ECPAY_EXISTING_ORDER_QUERY_PASS (no payment)');
+}
+try{await run();console.log('AP_PRODUCTION_PREFLIGHT_PASS')}catch(e){console.error('AP_PRODUCTION_PREFLIGHT_BLOCKED '+(/^[A-Z0-9_]+$/.test(e?.message??'')?e.message:'INTEGRATION_UNAVAILABLE'));process.exitCode=1}
