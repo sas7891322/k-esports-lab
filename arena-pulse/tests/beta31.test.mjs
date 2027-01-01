@@ -38,7 +38,7 @@ test('all static ES module imports resolve locally; no external calls or credent
   assert.doesNotMatch(s,/document\.cookie|AP_DIRECT_DATABASE_URL|authorization:|https?:\/\//i);
  }else if(name==='community.mjs'){
   const communityGateway=/fetch\('\/api\/community\?'\+new URLSearchParams\(\{action,\.\.\.params\}\),\{method,credentials:'same-origin',cache:'no-store',/;
-  assert.match(s,communityGateway);assert.doesNotMatch(s.replace(communityGateway,'sameOriginCommunity('),restricted);assert.doesNotMatch(s,/document\.cookie|AP_COMMUNITY_DATABASE_URL|authorization:|https?:\/\//i);
+  assert.match(s,communityGateway);assert.doesNotMatch(s.replace(communityGateway,'sameOriginCommunity('),restricted);const ecpay='https://payment.ecpay.com.tw/Cashier/AioCheckOut/V5';assert.ok(s.includes("if(result.url!=='"+ecpay+"'"));assert.doesNotMatch(s.replace(ecpay,''),/document\.cookie|AP_COMMUNITY_DATABASE_URL|authorization:|https?:\/\//i);
  }else assert.doesNotMatch(s,restricted);}
 });
 test('Vercel config strict CSP, no index, static public only; robots and manual free workflow unchanged',()=>{
