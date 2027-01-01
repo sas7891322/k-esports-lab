@@ -1,0 +1,11 @@
+/* Brand identity only. Keep existing navigation, scoreboard and payment layout. */
+.top .brand small{letter-spacing:.06em}
+.ap-brand-intro{display:flex;align-items:center;gap:16px;min-width:0;padding:13px 17px;margin:0 0 12px;border:1px solid var(--border,#2b3a48);border-radius:12px;background:linear-gradient(110deg,#26372c 0%,#172430 68%,#16212e 100%);color:var(--text,#f2f6fa)}
+.ap-brand-word{display:block;flex:0 0 auto;padding-right:16px;border-right:1px solid #4a6250;color:#b8f55b;font-size:clamp(1.25rem,3.2vw,1.8rem);font-weight:850;letter-spacing:.14em;line-height:1.2}
+.ap-brand-slogan{display:block;font-size:clamp(.95rem,2.6vw,1.24rem);font-weight:750;letter-spacing:.035em;line-height:1.4}
+.ap-brand-footer{max-width:60rem;margin-bottom:12px;min-width:0}
+.ap-brand-footer strong{color:var(--text,#f2f6fa);font-size:1rem}
+.ap-brand-footer .ap-brand-slogan{color:#b8f55b;font-size:1rem;margin:7px 0 5px}
+.ap-brand-footer p{line-height:1.75;overflow-wrap:break-word}
+.ap-brand-footer-short{color:#a5b4c5;line-height:1.5}
+@media(max-width:520px){.ap-brand-intro{gap:10px;padding:11px 12px;margin-bottom:10px;border-radius:10px}.ap-brand-word{padding-right:10px}.ap-brand-slogan{font-size:.88rem}.top .brand small{letter-spacing:0}.ap-brand-footer .ap-brand-slogan{font-size:.9rem}}
