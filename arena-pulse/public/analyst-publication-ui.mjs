@@ -16,8 +16,9 @@ function select(items,selected){const s=el('select');fillSelect(s,items,selected
 function numeric(value,step){const n=el('input');n.type='number';n.step=step;n.inputMode='decimal';n.required=true;n.value=value??'';return n;}
 export function publicationUI({api,guard,msg,refresh}){
  let data=null,editing=null,articleId=null,preview=null,shown=false,directEnabled=false;
+ const paidEnabled=typeof location!=='undefined'&&location.hostname==='k-esports-lab.vercel.app';
  const form=$('form'),rules=$('rules');
- function invalidate(){$('preview').hidden=true;$('confirm').checked=false;$('save').disabled=true;$('publish').disabled=true;$('publish').hidden=true;$('publish-note').hidden=true;preview=null;}
+ function invalidate(){$('preview').hidden=true;$('confirm').checked=false;$('save').disabled=true;$('publish').disabled=true;$('publish').hidden=true;$('paid').hidden=true;$('paid').disabled=true;$('publish-note').hidden=true;preview=null;}
  function reset(){form.reset();editing=null;articleId=null;rules.replaceChildren();$('add-rule').disabled=false;invalidate();syncDates();count();}
  function clear(){shown=false;directEnabled=false;data=null;$('center').hidden=true;reset();$('stats').replaceChildren();$('author').textContent='';$('notice').textContent='';$('preview-content').replaceChildren();}
  function count(){$('count').textContent=$('body').value.length.toLocaleString('en-US')+' / 12,000';}
@@ -102,11 +103,11 @@ export function publicationUI({api,guard,msg,refresh}){
   if(directions.length){const ul=el('ul');for(const r of directions)ul.append(el('li',directionText(r,m)));content.append(ul);}
   content.append(el('p',plan?'預定發稿：'+localDate(plan)+'（不會自動發布）':'未設定預定發稿時間','muted'));
   if(m.preparationOnly)content.append(el('p','僅可保存雲端草稿；不會公開發布或進入績效統計。','note'));
-  preview={id:editing?.id??null,version:editing?.version??null,request,plannedPublishAt:plan};$('confirm').checked=false;$('save').disabled=true;$('publish').hidden=!directEnabled||m.preparationOnly;$('publish-note').hidden=$('publish').hidden;$('publish').disabled=true;return true;
+  preview={id:editing?.id??null,version:editing?.version??null,request,plannedPublishAt:plan};$('confirm').checked=false;$('save').disabled=true;$('publish').hidden=!directEnabled||m.preparationOnly;$('publish-note').hidden=$('publish').hidden;$('publish').disabled=true;$('paid').hidden=!paidEnabled||!directEnabled||m.preparationOnly;$('paid').disabled=true;return true;
  }catch(err){invalidate();msg(/^[A-Z_]+$/.test(err.message)?'欄位格式不符或含非公開資訊，請檢查標題、摘要、正文與方向。':err.message,true);return false;}}
  form.addEventListener('submit',ev=>{ev.preventDefault();if(!buildPreview())return;$('preview').hidden=false;$('preview').scrollIntoView({block:'start'});});
  $('quick').addEventListener('click',()=>{if(directEnabled&&form.reportValidity()&&buildPreview()&&!preview.request.payload.preparationOnly)guard(publishNow);});
- $('confirm').addEventListener('change',()=>{$('save').disabled=!($('confirm').checked&&preview);$('publish').disabled=!($('confirm').checked&&preview&&directEnabled&&!preview.request.payload.preparationOnly);});
+ $('confirm').addEventListener('change',()=>{$('save').disabled=!($('confirm').checked&&preview);$('publish').disabled=!($('confirm').checked&&preview&&directEnabled&&!preview.request.payload.preparationOnly);$('paid').disabled=!($('confirm').checked&&preview&&directEnabled&&paidEnabled&&!preview.request.payload.preparationOnly);});
  $('save').addEventListener('click',()=>guard(async()=>{if(!preview||!$('confirm').checked)return;const result=await api('save',preview);reset();$('add-rule').disabled=false;await refresh();msg('雲端草稿已保存（版本 '+result.row.version+'），尚未發布。');}));
  async function publishNow(){
   if(!preview||!directEnabled||preview.request.payload.preparationOnly)return;
@@ -114,11 +115,12 @@ export function publicationUI({api,guard,msg,refresh}){
   try{const result=await api('save',candidate);
   editing={id:result.row.id,version:result.row.version};preview={...preview,...editing};
   msg('原稿已保存，正在立即發布。');
-  const published=await api('direct-publish',editing);if(!published.published||published.hidden)throw Error('DIRECT_UNCONFIRMED');reset();await refresh();try{await load();}catch{}msg('已公開發布至測試站，文章及分析方向已鎖定。');}
+  const published=await api('direct-publish',editing);if(!published.published||published.hidden)throw Error('DIRECT_UNCONFIRMED');reset();await refresh();try{await load();}catch{}msg('已公開發布，文章及分析方向已鎖定。');}
   catch(e){await refresh();throw e;}
   finally{controls.forEach((c,i)=>{if(c.isConnected)c.disabled=states[i];});syncMatches();matchInfo();}
  }
  $('publish').addEventListener('click',()=>{if($('confirm').checked)guard(publishNow);});
+ $('paid').addEventListener('click',()=>guard(async()=>{if(!paidEnabled||!directEnabled||!preview||!$('confirm').checked||preview.request.payload.preparationOnly)return;const candidate=preview.request;$('paid').disabled=true;try{const result=await api('paid-publish',{request:candidate});if(!result.published)throw Error('DIRECT_UNCONFIRMED');reset();await refresh();msg('已發布付費分析。全文僅對具備權益的會員與作者開放，請至分析聊天室查看。');}finally{if(preview)$('paid').disabled=false;}}));
  return {load,clear,edit,setDirectEnabled(v){directEnabled=!!v;matchInfo();if(!directEnabled){$('publish').hidden=true;$('publish').disabled=true;$('publish-note').hidden=true;}},get shown(){return shown;}};
 }
 

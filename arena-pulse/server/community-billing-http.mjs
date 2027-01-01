@@ -28,7 +28,12 @@ export async function productionBillingRequest(req,env=process.env){
   if(!['GET','POST'].includes(req.method))return json({error:'METHOD_NOT_ALLOWED'},405);
   const site=req.headers.get('sec-fetch-site');if(site&&!['same-origin','none'].includes(site))return json({error:'ORIGIN_DENIED'},403);
   if(req.method==='POST'&&(req.headers.get('origin')!==ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??'')))return json({error:'ORIGIN_DENIED'},403);
-  if(req.method==='GET'&&a==='billing-prices'){let manager=false;try{manager=(await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession}))?.canManagePrices===true}catch{}return json({plans:await q`SELECT months,amount_twd,revision FROM ap_billing.plans ORDER BY months`,recurring:false,canManage:manager});}
+  if(req.method==='GET'&&a==='billing-prices'){let manager=false;try{manager=(await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession}))?.canManagePrices===true}catch{}return json({plans:await q`SELECT months,amount_twd,revision FROM ap_billing.plans ORDER BY months`,articlePrice:(await q`SELECT amount_twd,revision FROM ap_billing.article_price WHERE id=1`)[0],recurring:false,canManage:manager});}
+  if(req.method==='POST'&&a==='billing-set-article-price'){
+   const actor=await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession});if(!actor?.canManagePrices)return json({error:'FORBIDDEN'},403);
+   const b=JSON.parse(await read(req,4096));if(!b||Object.keys(b).sort().join(',')!=='amount,revision'||!validPriceInput({...b,months:1}))return json({error:'INVALID_INPUT'},400);
+   const r=(await q`SELECT ap_billing.set_article_price(${actor.subject},${b.amount},${b.revision}) AS ok`)[0];return r?.ok?json({ok:true}):json({error:'PRICE_CONFLICT'},409);
+  }
   if(req.method==='POST'&&a==='billing-set-price'){
    const actor=await existingAnalystIdentity({req,env,config:analystConfig,adapter:analystAdapter,decodeSession});
    if(!actor?.canManagePrices)return json({error:'FORBIDDEN'},403);
@@ -42,7 +47,8 @@ export async function productionBillingRequest(req,env=process.env){
   if(req.method==='GET'&&a==='billing-catalog'){
    if(!await billing.activeUntil(member))return json({error:'LOCKED'},403);
    const matches=await q`SELECT id,COALESCE(data->>'homeTeam',data->>'home',data->>'teamA','') AS home,COALESCE(data->>'awayTeam',data->>'away',data->>'teamB','') AS away,COALESCE(data->>'league','') AS league,COALESCE(data->>'date',data->>'startTime','') AS date FROM public.matches WHERE data->>'premium'='true' AND (data->>'analysisPublished' IS DISTINCT FROM 'false' OR data->>'status'='finished') ORDER BY COALESCE(data->>'date',data->>'startTime','') DESC,id LIMIT 100`;
-   return json({matches});
+   const articles=await q`SELECT a.id,a.author,a.title,r.home,r.away,r.starts_at FROM ap_community.paid_articles p JOIN ap_community.articles a ON a.id=p.article_id JOIN ap_community.rooms r ON r.id=a.room_id ORDER BY a.published_at DESC LIMIT 100`;
+   return json({matches,articles});
   }
   if(req.method==='GET'&&a==='billing-content'){
    const id=u.searchParams.get('matchId');if(typeof id!=='string'||!/^[A-Za-z0-9:_-]{1,120}$/.test(id))return json({error:'INVALID_INPUT'},400);
@@ -54,13 +60,15 @@ export async function productionBillingRequest(req,env=process.env){
   }
   if(req.method!=='POST')return json({error:'NOT_FOUND'},404);
   const b=JSON.parse(await read(req,4096));if(!b||typeof b!=='object'||Array.isArray(b))return json({error:'INVALID_INPUT'},400);
-  if(['billing-claim','billing-checkout'].includes(a)&&!await finalizeStaff(q,member))return json({error:'LINK_CHANGED'},409);
+  if(['billing-claim','billing-checkout','billing-article-checkout'].includes(a)&&!await finalizeStaff(q,member))return json({error:'LINK_CHANGED'},409);
   // Rate limit at the authenticated member boundary; no extra dependency.
   const key=digest('production-billing:'+member.id);
   const r=(await mq`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${key},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-interval '1 hour' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-interval '1 hour' THEN now() ELSE rl.window_start END RETURNING attempts`)[0];
   if(!r||r.attempts>12)return json({error:'TRY_LATER'},429);
   if(a==='billing-claim'&&Object.keys(b).sort().join(',')==='matchId,order,token')return await billing.claim(member,b)?json({ok:true}):json({error:'BIND_DENIED'},403);
   if(a==='billing-checkout'&&Object.keys(b).sort().join(',')==='months,revision')return json(await billing.checkout(member,b.months,b.revision));
+  if(a==='billing-article-checkout'&&Object.keys(b).sort().join(',')==='articleId,revision')return json(await billing.checkoutArticle(member,b.articleId,b.revision));
+  if(a==='billing-refresh-order'&&Object.keys(b).join(',')==='orderNo')return json(await billing.refresh(member,b.orderNo));
   return json({error:'INVALID_INPUT'},400);
- }catch{return a==='billing-callback'?plain('0|Error',503):json({error:'BILLING_UNAVAILABLE'},503);}
+ }catch(e){return a==='billing-callback'?plain('0|Error',503):['PRICE_NOT_AVAILABLE','INVALID_INPUT','NOT_FOUND'].includes(e.message)?json({error:e.message},e.message==='PRICE_NOT_AVAILABLE'?409:e.message==='NOT_FOUND'?404:400):json({error:'BILLING_UNAVAILABLE'},503);}
 }

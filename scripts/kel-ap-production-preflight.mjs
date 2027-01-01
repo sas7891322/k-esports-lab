@@ -1,11 +1,12 @@
 // Release gate: runs only in a production-targeted build; no checkout POST,
 // no merchant credential disclosure, no changes to public payment tables.
+import {migratePaidArticles} from '../arena-pulse/server/community-paid-migration.mjs';
 import {migrateUnifiedAccounts} from '../arena-pulse/server/community-unified-migration.mjs';
 import {neon} from '@neondatabase/serverless';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {getEcpayConfig,createCheckMacValue,verifyCheckMacValue,merchantMatches} from '../api/_lib/ecpay.js';
 import {hashPassword,checkPassword,digest,newToken} from '../arena-pulse/server/community-core.mjs';
-import {parseCallback,oneTimeCheckout} from '../arena-pulse/server/community-billing-core.mjs';
+import {parseCallback,oneTimeCheckout,oneTimeArticleCheckout,callbackEvidence} from '../arena-pulse/server/community-billing-core.mjs';
 const ok=(condition,code)=>{if(!condition)throw Error(code)};
 const env=process.env;
 async function run(){
@@ -33,6 +34,35 @@ async function run(){
  ok(bridgeOK,'UNIFIED_ACCOUNT_TRANSACTION_CHECK');
  const bridgeClean=(await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.staff_links WHERE subject=${bridgeSubject}) AND NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username IN (${bridgeName},${existingName})) AS clean`)[0];
  ok(bridgeClean?.clean,'UNIFIED_ACCOUNT_TEST_CLEANUP');console.log('AP_UNIFIED_ACCOUNT_LINK_ROLLBACK_PASS');
+ await migratePaidArticles(q);
+ const articleMember=randomUUID(),articleOther=randomUUID(),articleUser='verify_'+randomBytes(6).toString('hex'),articleHash=hashPassword(randomBytes(24).toString('base64url')),articleSubject=digest('verify-paid:'+randomUUID()),articleKey='verify-'+randomUUID(),articleMatch='bdl-nba:'+Math.floor(9000000000+Math.random()*9000000000),articleOrder='AA'+randomBytes(9).toString('hex').toUpperCase(),articleTrade='V'+randomBytes(7).toString('hex').toUpperCase();
+ const paidBefore=(await q`SELECT amount_twd,revision FROM ap_billing.article_price WHERE id=1`)[0];
+ const articleSQL=`DO $ap_paid$ DECLARE a uuid; b record; price record; private_text text; BEGIN
+  INSERT INTO ap_community.members(id,username,password_hash) VALUES('${articleMember}','${articleUser}','${articleHash}'),('${articleOther}','${articleUser}_b','${articleHash}');
+  a:=ap_community.publish_paid('${articleSubject}','editorial-desk','NBA',jsonb_build_object('payload',jsonb_build_object('analystId','editorial-desk','draft',jsonb_build_object('id','${articleKey}','matchId','${articleMatch}'))),jsonb_build_object('id','${articleMatch}','home','測試主隊','away','測試客隊','startAt',now()+interval '1 day','status','scheduled'),'test-private-body');
+  IF a IS NULL OR NOT EXISTS(SELECT 1 FROM ap_community.articles WHERE id=a AND access='locked' AND title='付費賽前分析') THEN RAISE EXCEPTION 'PAID_PUBLISH'; END IF;
+  SELECT * INTO price FROM ap_billing.article_price WHERE id=1;
+  IF NOT ap_billing.set_article_price('verification-only',123,price.revision) THEN RAISE EXCEPTION 'ARTICLE_PRICE'; END IF;
+  SELECT * INTO price FROM ap_billing.article_price WHERE id=1;
+  SELECT * INTO b FROM ap_billing.create_article_order('${articleMember}'::uuid,'${articleOrder}',a,price.revision);
+  IF b.amount_twd IS DISTINCT FROM 123 OR b.state IS DISTINCT FROM 'pending' OR EXISTS(SELECT 1 FROM ap_billing.article_orders WHERE article_id=a AND state='paid') THEN RAISE EXCEPTION 'ARTICLE_PENDING'; END IF;
+  SELECT * INTO b FROM ap_billing.create_article_order('${articleMember}'::uuid,'AA'||repeat('Z',18),a,price.revision);
+  IF b.order_no IS DISTINCT FROM '${articleOrder}' THEN RAISE EXCEPTION 'ARTICLE_DUPLICATE'; END IF;
+  IF ap_billing.settle_article_order('${articleOrder}',122,'${articleTrade}',repeat('A',64)) THEN RAISE EXCEPTION 'ARTICLE_WRONG_AMOUNT'; END IF;
+  IF NOT ap_billing.settle_article_order('${articleOrder}',123,'${articleTrade}',repeat('A',64)) OR NOT ap_billing.settle_article_order('${articleOrder}',123,'${articleTrade}',repeat('A',64)) THEN RAISE EXCEPTION 'ARTICLE_CALLBACK'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM ap_billing.article_orders WHERE member_id='${articleMember}'::uuid AND article_id=a AND state='paid' AND revoked_at IS NULL) OR EXISTS(SELECT 1 FROM ap_billing.article_orders WHERE member_id='${articleOther}'::uuid AND article_id=a AND state='paid') THEN RAISE EXCEPTION 'ARTICLE_ENTITLEMENT'; END IF;
+  IF EXISTS(SELECT 1 FROM ap_billing.create_article_order('${articleMember}'::uuid,'AA'||repeat('Y',18),a,price.revision)) THEN RAISE EXCEPTION 'ARTICLE_ALREADY_PAID'; END IF;
+  RAISE EXCEPTION 'AP_PAID_ROLLBACK_OK';
+ END $ap_paid$;`;
+ let paidOK=false;try{await q.query(articleSQL)}catch(e){paidOK=e.message==='AP_PAID_ROLLBACK_OK';if(!paidOK)console.error('AP_PAID_CHECK_FAILED',e.code,e.message);}
+ ok(paidOK,'PAID_ARTICLE_TRANSACTION_CHECK');
+ const paidClean=(await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.paid_articles WHERE draft_key=${articleKey}) AND NOT EXISTS(SELECT 1 FROM ap_billing.article_orders WHERE order_no=${articleOrder}) AND NOT EXISTS(SELECT 1 FROM ap_community.members WHERE id IN (${articleMember}::uuid,${articleOther}::uuid)) AND NOT EXISTS(SELECT 1 FROM ap_community.rooms WHERE id=${'NBA:'+articleMatch}) AS clean,amount_twd,revision FROM ap_billing.article_price WHERE id=1`)[0];
+ ok(paidClean?.clean&&paidClean.revision===paidBefore.revision&&paidClean.amount_twd===paidBefore.amount_twd,'PAID_ARTICLE_TEST_CLEANUP');
+ const articleForm=oneTimeArticleCheckout({order_no:articleOrder,amount_twd:123,state:'pending'},config);
+ const signed={MerchantID:config.merchantId,MerchantTradeNo:articleOrder,TradeAmt:'123',TradeNo:articleTrade,RtnCode:'1',SimulatePaid:'0'};signed.CheckMacValue=createCheckMacValue(signed,config.hashKey,config.hashIV);
+ ok(articleForm.url===config.checkoutUrl&&verifyCheckMacValue(articleForm.fields,config.hashKey,config.hashIV)&&callbackEvidence(signed,{order_no:articleOrder,amount_twd:123},config),'PAID_ARTICLE_SIGNING');
+ console.log('AP_PAID_ARTICLE_PUBLISH_ORDER_UNLOCK_ROLLBACK_PASS');
+
 
  const rows=await q`SELECT o.merchant_trade_no,o.match_id,o.amount,o.ecpay_trade_no,o.raw_result,ap_billing.valid_legacy(o.merchant_trade_no,o.match_id,o.client_token_hash,false) AS eligible FROM public.orders o WHERE o.environment='production' AND o.status='paid' ORDER BY o.paid_at DESC`;
  ok(rows.length>0,'NO_EXISTING_PAID_ROWS');

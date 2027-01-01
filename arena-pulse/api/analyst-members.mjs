@@ -11,12 +11,13 @@ import {nicknameAction,publicNicknames} from '../server/analyst-nickname-core.mj
 import {accountAction} from '../server/analyst-account-core.mjs';
 import {operationsReadiness} from '../server/analyst-operations-core.mjs';
 import {authorizedSettlementMachine} from '../server/analyst-auto-auth.mjs';
+import {publishPaid,settlePaidArticles} from '../server/community-paid-publication.mjs';
 import {publicationSchedule} from '../server/analyst-publication-schedule.mjs';
 import {inspectLive} from '../server/analyst-member-core.mjs';
 import {automaticSource} from '../server/analyst-auto-source.mjs';
 import {loadCenterData} from '../public/analyst-center-data.mjs';
 import {analystDirectory} from '../public/analyst-directory-data.mjs';
-const actions=new Set(['status','login','logout','session','list','publication-catalog','publication-feed','daily-inbox','daily-save-batch','editorial-queue','editorial-handoff','release-preview','release-confirm','direct-publish','direct-hide','direct-public-feed','direct-history','direct-settlement-sync','direct-auto-settlement','save','submit','review','account-status','account-list','account-history','operations-readiness','account-open','account-change','password-code','password-setup','nickname-read','nickname-save']);
+const actions=new Set(['status','login','logout','session','list','publication-catalog','publication-feed','daily-inbox','daily-save-batch','editorial-queue','editorial-handoff','release-preview','release-confirm','direct-publish','paid-publish','direct-hide','direct-public-feed','direct-history','direct-settlement-sync','direct-auto-settlement','save','submit','review','account-status','account-list','account-history','operations-readiness','account-open','account-change','password-code','password-setup','nickname-read','nickname-save']);
 const limit=80000;
 const json=(status,data,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra}});
 async function bodyOf(req){
@@ -48,7 +49,8 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
     if(!gateway?.recordAutoSettlements)reject('DIRECT_HISTORY_SCHEMA_PENDING',503);
     const inputs=domain(),source=await autoSource({now,fetcher,env,data:inputs.data});
     const result=await directAutoSettlementSync({gateway,body,now,...inputs,settlementData:source.data});
-    return json(200,{...result,source:source.source,confirmed:source.confirmed,sourceHeld:source.held,checks:source.checks});
+    let paid;try{paid=await settlePaidArticles({env,now,data:source.data});}catch{paid={available:false};}
+    return json(200,{...result,source:source.source,confirmed:source.confirmed,sourceHeld:source.held,checks:source.checks,paid});
    }catch(e){return json(e instanceof MemberError?e.status:500,{error:e instanceof MemberError?e.message:'SERVICE_UNAVAILABLE'});}
   }
   if(!enabled)return json(503,{error:'NOT_CONFIGURED'});
@@ -104,6 +106,7 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
     return json(200,{...queue,releases,direct});
    }
    if(action==='direct-settlement-sync')return json(200,await directSettlementSync({member,store,gateway:await openDirect(env),body:await bodyOf(req),now:clock(),...domain()}));
+   if(action==='paid-publish'){const now=clock();return json(200,await publishPaid({member,store,body:await bodyOf(req),now,env,...await authorDomain(now)}));}
    if(action==='direct-publish'){const now=clock();return json(200,await directPublish({member,store,gateway:await openDirect(env),body:await bodyOf(req),now,...await authorDomain(now)}));}
    if(action==='direct-hide')return json(200,await directHide({member,store,gateway:await openDirect(env),body:await bodyOf(req)}));
    if(action==='release-preview'||action==='release-confirm')return json(200,await releaseAction({action,member,store,body:await bodyOf(req),now:clock()}));
