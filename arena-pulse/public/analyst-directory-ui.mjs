@@ -1,5 +1,5 @@
 import {analystDirectory} from './analyst-directory-data.mjs';
-import {projectDirectory,scopePublic,performance,leaderboard,scopeAvailable,marketLabels,periodLabels,minDecided,minMatches,followKey,parseFollows,toggleFollow} from './analyst-directory-core.mjs?v=public-profile-1';
+import {projectDirectory,scopePublic,performance,leaderboard,scopeAvailable,marketLabels,periodLabels,minDecided,minMatches,followKey,parseFollows,toggleFollow} from './analyst-directory-core.mjs?v=paid-rank-1';
 import {profileOverview,publicPerson} from './analyst-profile-core.mjs';
 import {followedPeople,followedPublicRows} from './analyst-following-core.mjs';
 import {leagues} from './analyst-center-core.mjs';

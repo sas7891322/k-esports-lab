@@ -1,5 +1,7 @@
 // Release gate: runs only in a production-targeted build; no checkout POST,
 // no merchant credential disclosure, no changes to public payment tables.
+import {verifyPaidRanking} from '../arena-pulse/tests/paid-ranking-fixture.mjs';
+import {readPaidPerformance} from '../arena-pulse/server/community-paid-publication.mjs';
 import {migratePaidArticles} from '../arena-pulse/server/community-paid-migration.mjs';
 import {migrateUnifiedAccounts} from '../arena-pulse/server/community-unified-migration.mjs';
 import {neon} from '@neondatabase/serverless';
@@ -35,6 +37,10 @@ async function run(){
  const bridgeClean=(await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.staff_links WHERE subject=${bridgeSubject}) AND NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username IN (${bridgeName},${existingName})) AS clean`)[0];
  ok(bridgeClean?.clean,'UNIFIED_ACCOUNT_TEST_CLEANUP');console.log('AP_UNIFIED_ACCOUNT_LINK_ROLLBACK_PASS');
  await migratePaidArticles(q);
+ verifyPaidRanking();
+ const paidHistory=await readPaidPerformance({q,now:new Date().toISOString()});
+ ok(Array.isArray(paidHistory)&&paidHistory.every(r=>r.publicationKind==='paid'&&r.historyOnly&&!Object.hasOwn(r,'request')&&!Object.hasOwn(r,'title')),'PAID_RANK_PROJECTION');
+ console.log('AP_PAID_RANK_PROJECTION_PASS',{existing:paidHistory.length});
  const articleMember=randomUUID(),articleOther=randomUUID(),articleUser='verify_'+randomBytes(6).toString('hex'),articleHash=hashPassword(randomBytes(24).toString('base64url')),articleSubject=digest('verify-paid:'+randomUUID()),articleKey='verify-'+randomUUID(),articleMatch='bdl-nba:'+Math.floor(9000000000+Math.random()*9000000000),articleOrder='AA'+randomBytes(9).toString('hex').toUpperCase(),articleTrade='V'+randomBytes(7).toString('hex').toUpperCase();
  const paidBefore=(await q`SELECT amount_twd,revision FROM ap_billing.article_price WHERE id=1`)[0];
  const articleSQL=`DO $ap_paid$ DECLARE a uuid; b record; price record; private_text text; BEGIN

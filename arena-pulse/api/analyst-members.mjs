@@ -11,7 +11,7 @@ import {nicknameAction,publicNicknames} from '../server/analyst-nickname-core.mj
 import {accountAction} from '../server/analyst-account-core.mjs';
 import {operationsReadiness} from '../server/analyst-operations-core.mjs';
 import {authorizedSettlementMachine} from '../server/analyst-auto-auth.mjs';
-import {publishPaid,settlePaidArticles} from '../server/community-paid-publication.mjs';
+import {publishPaid,settlePaidArticles,readPaidPerformance} from '../server/community-paid-publication.mjs';
 import {publicationSchedule} from '../server/analyst-publication-schedule.mjs';
 import {inspectLive} from '../server/analyst-member-core.mjs';
 import {automaticSource} from '../server/analyst-auto-source.mjs';
@@ -67,7 +67,7 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
     if(!gateway)return json(200,{available:false,rows:[],reason:'DIRECT_CONFIGURATION_PENDING'});
     return json(200,await directRecentFeed({gateway,now:clock(),...domain()}));
    }
-   if(action==='direct-history'){const gateway=await openDirect(env),result=await directHistoryPage({gateway,cursor:readHistoryCursor(url.searchParams),now:clock(),...domain()});const nicknames=await publicNicknames(gateway);return json(200,nicknames===null?result:{...result,nicknames});}
+   if(action==='direct-history'){const gateway=await openDirect(env),cursor=readHistoryCursor(url.searchParams),now=clock(),result=await directHistoryPage({gateway,cursor,now,...domain()});const nicknames=await publicNicknames(gateway),paidPerformanceRows=cursor?[]:await readPaidPerformance({env,now:result.asOf});return json(200,{...result,paidPerformanceRows,...(nicknames===null?{}:{nicknames})});}
    const api=adapter(enabled,fetcher),cookie=decodeSession(req.headers.get('cookie')??'');
    if(action==='password-code'||action==='password-setup'){
     if(!enabled.recoveryEmail)reject('NOT_CONFIGURED',503);
@@ -92,9 +92,9 @@ export function handlerWith({env=process.env,fetcher=fetch,clock=()=>new Date().
    if(action==='session')return json(200,{role:member.role,analystId:member.analyst_id});
    if(action==='list')return json(200,{rows:(await store.list()).map(row=>({...row,owned:row.owner_id===member.user_id}))});
    if(action==='publication-catalog'||action==='publication-feed'){
-    const now=clock();let directRows=[],directPerformanceRows=[],directComplete=false,nicknames=null,historyState='unavailable';
-    try{const gateway=await openDirect(env);const result=await directHistoryPage({gateway,now,...domain()});nicknames=await publicNicknames(gateway);directRows=result.rows;directPerformanceRows=result.performanceRows;directComplete=result.available&&!result.next;historyState=directComplete?'complete':result.available?'partial':'unavailable';}catch{/* Keep authoring available; no incomplete official totals. */}
-    const catalog=await publicationCatalog({member,store,now,directRows,directPerformanceRows,directComplete,...await authorDomain(now)});
+    const now=clock();let directRows=[],directPerformanceRows=[],paidPerformanceRows=[],directComplete=false,nicknames=null,historyState='unavailable';
+    try{const gateway=await openDirect(env);const result=await directHistoryPage({gateway,now,...domain()});nicknames=await publicNicknames(gateway);directRows=result.rows;directPerformanceRows=result.performanceRows;paidPerformanceRows=await readPaidPerformance({env,now:result.asOf});directComplete=result.available&&!result.next;historyState=directComplete?'complete':result.available?'partial':'unavailable';}catch{/* Keep authoring available; no incomplete official totals. */}
+    const catalog=await publicationCatalog({member,store,now,directRows,directPerformanceRows,paidPerformanceRows,directComplete,...await authorDomain(now)});
     return json(200,{...catalog,historyState,authorName:nicknames?.find(n=>n.analystId===catalog.authorId)?.nickname??catalog.authorName});
    }
    if(action==='daily-inbox'||action==='daily-save-batch')return json(200,await dailyInbox({member,store,now:clock(),...(action==='daily-save-batch'?{importToken:dailyImportToken(await bodyOf(req))}:{}),...(check?{check}:{})}));

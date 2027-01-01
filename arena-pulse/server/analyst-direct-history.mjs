@@ -14,7 +14,7 @@ const compare=(n)=>n>0?'hit':n<0?'miss':'push';
 const sameMatch=(a,b)=>{try{return eq(JSON.parse(a).slice(0,4),JSON.parse(b).slice(0,4));}catch{return false;}};
 const longResult=(r,states,score,settlement)=>({...r,match:{...r.match,status:settlement.state==='settled'?'final':'scheduled'},directions:r.directions.map((d,i)=>({...d,state:states?.[i]??settlement.state,candidate:null})),finalScore:score,settlement});
 const hold=(r,reason)=>longResult(r,null,null,{mode:'reviewed-results-v1',state:'review',reason,source:null,revision:null,observedAt:null});
-function outcomesFor(sport,draft,score){
+export function outcomesFor(sport,draft,score){
  const [h,a]=score;
  if(sport==='football')return [draft.direction===(h===a?'draw':h>a?'home':'away')?'hit':'miss'];
  return draft.directions.map(rule=>{

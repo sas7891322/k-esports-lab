@@ -3,8 +3,8 @@ import {groupMatchAnalyses,marketNames} from './analyst-match-groups.mjs';
 import {renderMatchGroups} from './analyst-match-reader.mjs?v=rc-status-1';
 import {readResultObservations} from './analyst-result-status.mjs?v=rc-status-1';
 import {initManagement} from './analyst-management-ui.mjs';
-import {scopePublic} from './analyst-directory-core.mjs?v=public-profile-1';
-import {initDirectory,byline} from './analyst-directory-ui.mjs?v=following-feed-1';
+import {scopePublic} from './analyst-directory-core.mjs?v=paid-rank-1';
+import {initDirectory,byline} from './analyst-directory-ui.mjs?v=paid-rank-1';
 import {initDaily} from './nba-public-daily-ui.mjs';
 import {loadCenterData,readPreparationFeed} from './analyst-center-data.mjs';
 import {leagues,publisher,outcomes,projectCenter,publicRecords,countRecords,filterRecords,matchesReady,createCandidate,createPreparationDraft,unreviewedNbaMatches,directionText,markets} from './analyst-center-core.mjs';
@@ -18,7 +18,7 @@ const now=()=>new Date().toISOString(),params=new URLSearchParams(location.searc
 const manage=params.get('view')==='manage',workspace=manage||params.get('view')==='workspace';let sport=(Object.hasOwn(leagues,params.get('sport'))||params.get('sport')==='baseball')?params.get('sport'):'all',data;
 try{data=loadCenterData()}catch{data={nba:null,football:null}}
 let matchScope=params.get('match')??'';const dateParam=params.get('date')??'';if(/^\d{4}-\d{2}-\d{2}$/.test(dateParam))$('analysis-date').value=dateParam;for(const [k,v] of Object.entries(marketNames))$('analysis-market').append(opt(k,v));
-const initial=projectCenter(data,now());let projection=initial,directory=null,directRows=[],directPerformanceRows=[],nicknames=[],directState='checking',directDetail='',historyNext=null,historyAsOf=null,historyBusy=false,historyAwaiting=0,observations=new Map();
+const initial=projectCenter(data,now());let projection=initial,directory=null,directRows=[],directPerformanceRows=[],paidPerformanceRows=[],nicknames=[],directState='checking',directDetail='',historyNext=null,historyAsOf=null,historyBusy=false,historyAwaiting=0,observations=new Map();
 $('publisher-name').textContent=publisher.name;$('publisher-description').textContent=publisher.description;
 $('workspace-link').textContent=workspace?'公開主頁':'登入發布';$('workspace-link').href=workspace?'/analysts.html':'/analyst-members.html';
 $('public-view').hidden=workspace;$('workspace-view').hidden=!workspace;
@@ -40,7 +40,7 @@ function record(r,review=false){
  const a=el('div',undefined,'record-actions');a.append(link('查看賽事',matchLink(r)));if(author)a.append(link('作者主頁','/analysts.html?analyst='+encodeURIComponent(author.id)));if(r.visible){const b=button('複製公開分析',async()=>{try{await navigator.clipboard.writeText([r.title,r.match.away+' vs '+r.match.home,r.summary,...r.directions.map(x=>x.label),r.body].join('\n'));addCopyResult(b,'已複製')}catch{addCopyResult(b,'複製失敗，請選取文字')}});a.append(b)}d.append(a);return d;
 }
 function renderPublic(){
- projection={...projectCenter(data,now()),directRows,nicknames,directPerformanceRows:directState==='legacy'?undefined:directPerformanceRows,directComplete:directState==='available'};directory?.update(projection);const following=directory?.mode==='following',profileScope=directory?.scope(),activeSport=profileScope?.sport??sport,all=publicRecords(directory?.model.valid?directory.articleRows():(directory?.profile||following)?[]:projection.rows);const limited=['MLB','CPBL','LoL','baseball'].includes(activeSport),error=activeSport==='all'?projection.errors.length>0:projection.errors.includes(activeSport);
+ projection={...projectCenter(data,now()),directRows,nicknames,paidPerformanceRows,directPerformanceRows:directState==='legacy'?undefined:directPerformanceRows,directComplete:directState==='available'};directory?.update(projection);const following=directory?.mode==='following',profileScope=directory?.scope(),activeSport=profileScope?.sport??sport,all=publicRecords(directory?.model.valid?directory.articleRows():(directory?.profile||following)?[]:projection.rows);const limited=['MLB','CPBL','LoL','baseball'].includes(activeSport),error=activeSport==='all'?projection.errors.length>0:projection.errors.includes(activeSport);
  $('coverage-note').textContent=error?'部分審核資料無法驗證，僅顯示可讀取紀錄':limited?'尚未啟用正式分析結算':'賽前發布證明及已核對賽果結算'+(directState==='available'?' · 含自主發布及已保存結算':directState==='legacy'?' · 長期帳本未啟用，僅顯示近期文章':directState==='partial'?' · 歷史尚未載入完整，累計暫停':directState==='unavailable'?' · 自主發布資料暫不可用'+(directDetail?'（'+directDetail+'）':''):' · 讀取中');const perf=directory?.model.performanceRows??all;const c=countRecords(profileScope?scopePublic(perf,{...profileScope,includeUpcoming:true},now()):filterRecords(perf,{sport:activeSport}));
  const metrics=[['歷史文章',c.articles,''],['命中',c.hit,'hit'],['未中',c.miss,'miss'],['走盤',c.push,''],['待結算',c.pending,''],['命中率',c.rate===null?'—':(c.rate*100).toFixed(1)+'%','rate']];
  $('metrics').replaceChildren(...metrics.map(([name,value,cls])=>{const d=el('div',undefined,'metric '+cls);d.append(el('h3',name),el('strong',limited||error||directState!=='available'||(!directory?.model.valid||directory.model.directComplete===false)?'—':String(value)));return d}));
@@ -97,15 +97,15 @@ if(workspace){if(params.get('sport')==='football')draftSport.value='football';sw
  // Snapshot pagination is public-only and never writes. Load in bounded batches.
  const status=$('history-status'),more=$('history-more');$('history-control').hidden=false;
  function refreshHistoryUI(){
-  projection={...projectCenter(data,now()),directRows,nicknames,directPerformanceRows:directState==='legacy'?undefined:directPerformanceRows,directComplete:directState==='available'};
+  projection={...projectCenter(data,now()),directRows,nicknames,paidPerformanceRows,directPerformanceRows:directState==='legacy'?undefined:directPerformanceRows,directComplete:directState==='available'};
   directory.update(projection);directory.refresh();
   if(['home','following'].includes(directory.mode)||directory.mode==='profile'&&directory.selected)renderPublic();
-  status.textContent=historyBusy?'正在核對歷史紀錄…':directState==='available'?((!directory.model.valid||directory.model.directComplete===false)?'歷史資料核對異常，績效暫停。':'歷史已完整載入 · '+directPerformanceRows.filter(r=>!r.performanceExcluded).length+' 篇自主發布紀錄（含已下架） · '+directPerformanceRows.filter(r=>!r.performanceExcluded&&r.settlement.state!=='settled').length+' 篇結果待確認（含 '+historyAwaiting+' 篇待保存）'):directState==='legacy'?'長期帳本尚不可用；僅顯示近期文章，累計績效暫停。':directState==='partial'?'已載入部分歷史，繼續載入後才顯示完整績效。':'歷史暫不可用，請重試。';
+  status.textContent=historyBusy?'正在核對歷史紀錄…':directState==='available'?((!directory.model.valid||directory.model.directComplete===false)?'歷史資料核對異常，績效暫停。':'歷史已完整載入 · '+directPerformanceRows.filter(r=>!r.performanceExcluded).length+' 篇公開發布紀錄（含已下架） · '+paidPerformanceRows.filter(r=>!r.performanceExcluded).length+' 篇付費分析紀錄 · '+[...directPerformanceRows,...paidPerformanceRows].filter(r=>!r.performanceExcluded&&r.settlement.state!=='settled').length+' 篇結果待確認（含 '+historyAwaiting+' 篇待保存）'):directState==='legacy'?'長期帳本尚不可用；僅顯示近期文章，累計績效暫停。':directState==='partial'?'已載入部分歷史，繼續載入後才顯示完整績效。':'歷史暫不可用，請重試。';
   more.hidden=historyBusy;more.disabled=historyBusy;more.textContent=historyNext?'載入更多歷史':'重新整理分析結果';
  }
  async function loadHistory(){
   if(historyBusy||directState==='available')return;historyBusy=true;
-  if(!historyAsOf){directRows=[];directPerformanceRows=[];historyAwaiting=0;}
+  if(!historyAsOf){directRows=[];directPerformanceRows=[];paidPerformanceRows=[];historyAwaiting=0;}
   refreshHistoryUI();
   try{
    for(let step=0;step<5;step++){
@@ -113,6 +113,8 @@ if(workspace){if(params.get('sport')==='football')draftSport.value='football';sw
     const response=await fetch('/api/analyst-members?'+qs,{credentials:'same-origin',cache:'no-store'}),p=await response.json();
     if(!response.ok||p.available!==true||!Array.isArray(p.rows)||!Array.isArray(p.performanceRows)||p.rows.length>100||p.performanceRows.length>100||typeof p.asOf!=='string'||!Number.isFinite(Date.parse(p.asOf))||historyAsOf&&p.asOf!==historyAsOf||!Number.isInteger(p.awaiting)||p.awaiting<0||p.awaiting>p.performanceRows.length||p.next!==null&&(!p.next||Object.keys(p.next).length!==3||p.next.asOf!==p.asOf||typeof p.next.beforeAt!=='string'||typeof p.next.beforeId!=='string'||JSON.stringify(p.next)===JSON.stringify(historyNext)))throw Error('history');
     const keys=new Set(directPerformanceRows.map(r=>r.key));for(const r of p.performanceRows){if(!r?.key||keys.has(r.key))throw Error('history');keys.add(r.key);}
+    if(p.paidPerformanceRows!==undefined&&(!Array.isArray(p.paidPerformanceRows)||p.paidPerformanceRows.length>10000||historyAsOf&&p.paidPerformanceRows.length))throw Error('paid history');
+    if(!historyAsOf)paidPerformanceRows=p.paidPerformanceRows??[];
     if(Array.isArray(p.nicknames))nicknames=p.nicknames;historyAsOf=p.asOf;directRows.push(...p.rows);directPerformanceRows.push(...p.performanceRows);historyAwaiting+=p.awaiting;historyNext=p.next;directState=historyNext?'partial':'available';if(!historyNext)break;
    }
   }catch{

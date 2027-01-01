@@ -4,10 +4,10 @@ import {loadCenterData,readPreparationFeed} from '../public/analyst-center-data.
 import {matchesReady,projectCenter,unreviewedNbaMatches} from '../public/analyst-center-core.mjs';
 import {projectDirectory,performance,scopeAvailable} from '../public/analyst-directory-core.mjs';
 import {analystDirectory} from '../public/analyst-directory-data.mjs';
-export async function publicationCatalog({member,store,now,data=loadCenterData(),registry=analystDirectory,includeFeed=false,feedReader=readPreparationFeed,directRows=[],directPerformanceRows,directComplete=true}){
+export async function publicationCatalog({member,store,now,data=loadCenterData(),registry=analystDirectory,includeFeed=false,feedReader=readPreparationFeed,directRows=[],directPerformanceRows,paidPerformanceRows,directComplete=true}){
  const authorId=await publicationAuthor(member,store);
  if(!authorId)reject('ANALYST_ONLY',403);
- const projection=projectCenter(data,now),directory=projectDirectory(registry,{...projection,directRows,directPerformanceRows,directComplete},now);
+ const projection=projectCenter(data,now),directory=projectDirectory(registry,{...projection,directRows,directPerformanceRows,paidPerformanceRows,directComplete},now);
  const person=directory.people.find(p=>p.id===authorId);
  const sports=(person?.sports??[]).filter(s=>['NBA','football',...extendedSports].includes(s));
  const matches=[];

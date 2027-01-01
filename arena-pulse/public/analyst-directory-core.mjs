@@ -69,6 +69,20 @@ export function projectDirectory(raw,projection,now=new Date().toISOString()){
    }
    if([...publicMap.keys()].some(key=>!accepted.has(key)))directComplete=false;
   }
+  // Paid rows contribute solely to performance, never to the public article list.
+  // The existing one-author/one-match policy protects against double counting.
+  if(projection.paidPerformanceRows!==undefined){
+   performanceRows=[...performanceRows];
+   const seen=new Set(performanceRows.map(r=>r.key)),usedMatches=new Set(performanceRows.map(r=>r.analystId+'|'+r.sport+'|'+r.match.id));
+   if(!Array.isArray(projection.paidPerformanceRows))directComplete=false;
+   else for(const r of projection.paidPerformanceRows){
+    const mk=r?.analystId+'|'+r?.sport+'|'+r?.match?.id;
+    if(!exact(r,['key','id','sport','analystId','match','publishedAt','visible','publicationKind','historyOnly','performanceExcluded','settlement','directions'])||r.publicationKind!=='paid'||r.historyOnly!==true||r.visible!==true||!/^paid-[a-f0-9-]{36}$/.test(r.id)||r.key!==r.sport+':'+r.id||seen.has(r.key)||!people.some(p=>p.id===r.analystId&&p.sports.includes(r.sport))||!exact(r.match,['id','date','startAt','status'])||typeof r.match.id!=='string'||!r.match.id||!/^\d{4}-\d{2}-\d{2}$/.test(r.match.date)||!iso(r.match.startAt)||!iso(r.publishedAt)||r.publishedAt>=r.match.startAt||r.publishedAt>now||!exact(r.settlement,['state'])||!['settled','pending','review'].includes(r.settlement.state)||r.performanceExcluded!==qaAuthor(r.analystId)||r.match.status!==(r.settlement.state==='settled'?'final':'scheduled')||r.settlement.state==='settled'&&(r.match.startAt>=now||r.performanceExcluded)||!Array.isArray(r.directions)||r.directions.length>(r.sport==='NBA'?5:1)||!r.directions.every(d=>exact(d,['market','state','label','candidate'])&&d.label==='付費方向'&&d.candidate===null&&(r.sport==='NBA'?['winner','spread','total','team_total','margin'].includes(d.market):r.sport==='football'&&d.market==='football')&&(r.settlement.state==='settled'?['hit','miss','push'].includes(d.state)&&(r.sport==='NBA'||d.state!=='push'):d.state===r.settlement.state))){directComplete=false;continue;}
+    seen.add(r.key);
+    if(usedMatches.has(mk))continue;
+    usedMatches.add(mk);performanceRows.push(r);
+   }
+  }
   rows.sort((a,b)=>(b.publishedAt??b.approvedAt).localeCompare(a.publishedAt??a.approvedAt)||a.key.localeCompare(b.key));
   return {valid:true,people:applyPublicNicknames(people,projection.nicknames),rows,performanceRows,errors:[...projection.errors],directComplete};
  }catch{return {valid:false,people:[],rows:[],performanceRows:[],errors:[...projection.errors,'directory']};}
