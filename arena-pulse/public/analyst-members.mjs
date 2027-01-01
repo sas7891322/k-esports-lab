@@ -54,7 +54,7 @@ $('recovery-password-form').addEventListener('submit',ev=>{ev.preventDefault();g
  const email=recoveryEmail;try{await api('password-setup',{email,otp:$('recovery-otp').value.trim(),password});clearRecovery();$('email').value=email;view('login');msg('密碼已設定。請待站長權限核准後登入。');}finally{$('recovery-password').value='';$('recovery-confirm').value='';}
 });});
 $('login-form').addEventListener('submit',ev=>{ev.preventDefault();guard(async()=>{const email=$('email').value,password=$('password').value;try{const result=await api('login',{email,password});renderIdentity(result);await refresh();msg('已登入會員中心。');}finally{$('password').value='';}});});
-$('logout').addEventListener('click',()=>guard(async()=>{try{await api('logout',{});clearSession();view('login');msg('已登出。');}catch(err){clearSession();view('login');msg('已清除頁面資料；遠端登出未確認，請再次登出或等待登入到期。',true);}}));
+$('logout').addEventListener('click',()=>guard(async()=>{try{if(location.origin==='https://k-esports-lab.vercel.app'){const r=await fetch('/api/community?action=logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'});if(!r.ok)throw Error('SIGN_OUT_FAILED');}else await api('logout',{});clearSession();view('login');msg('已登出。');}catch(err){clearSession();view('login');msg('已清除頁面資料；遠端登出未確認，請再次登出或等待登入到期。',true);}}));
 $('refresh-list').addEventListener('click',()=>guard(async()=>{await refresh();if(publication.shown)await publication.load();updateNicknameByline();msg('已更新。');}));
 $('public-confirm').addEventListener('change',()=>{$('save-draft').disabled=!$('public-confirm').checked;});
 $('request-json').addEventListener('input',()=>{$('public-confirm').checked=false;$('save-draft').disabled=true;});

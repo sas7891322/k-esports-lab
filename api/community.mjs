@@ -1,3 +1,4 @@
+import {resolveCommunityMember,loginStaff,clearStaffSession,publicMember,tokenFrom,finalizeStaff} from '../arena-pulse/server/community-unified-auth.mjs';
 import {getEcpayConfig} from './_lib/ecpay.js';
 import {productionBillingEnabled} from '../arena-pulse/server/community-billing-core.mjs';
 import {productionBillingRequest} from '../arena-pulse/server/community-billing-http.mjs';
@@ -36,8 +37,8 @@ export async function handler(req){
   const q=neon(db,{fetchOptions:{signal:AbortSignal.timeout(8000)}});
   const sync=async()=>{try{const lease=prod?await q`SELECT ap_community.production_sync_lease() AS allowed`:await q`SELECT ap_community.preview_sync_lease() AS allowed`;if(lease[0]?.allowed){const batch=await collectRooms({readScores:fetchFeed});if(prod)await q`SELECT ap_community.production_import_rooms(${JSON.stringify(batch.rooms)}::jsonb,${batch.ledgerAvailable})`;else await q`SELECT ap_community.preview_import_rooms(${JSON.stringify(batch.rooms)}::jsonb,${batch.ledgerAvailable})`;}}catch{/* Existing rooms remain usable; no fabricated result or silent final. */}};
   if(!post&&['rooms','room'].includes(a))await sync();
-  const token=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
-  const m=validToken(token)?(await q`SELECT m.id,m.username,m.suspended,m.muted_until,COALESCE(r.role,'member') AS role FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id LEFT JOIN ap_community.member_roles r ON r.member_id=m.id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0]:null;
+  const token=tokenFrom(req,cookieName);
+  const m=post&&['login','register','logout'].includes(a)?null:await resolveCommunityMember(req,q);
   const limit=async(key,max,seconds)=>{const rows=await q`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${digest(key)},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-${seconds}*interval '1 second' THEN now() ELSE rl.window_start END RETURNING attempts`;return Number(rows[0]?.attempts)<=max;};
   const ip=(req.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim().slice(0,64);
   const grants=async()=>!m?[]:prod?await q`SELECT 'subscription' AS kind,NULL AS article_id,paid_at AS starts_at,expires_at,revoked_at FROM ap_billing.subscription_orders WHERE member_id=${m.id} AND state='paid' AND revoked_at IS NULL AND expires_at>now()`:await q`SELECT kind,article_id,starts_at,expires_at,revoked_at FROM ap_community.grants WHERE member_id=${m.id} AND revoked_at IS NULL AND expires_at>now()`;
@@ -49,9 +50,15 @@ export async function handler(req){
   }
   if(!post&&a==='session'){
    const warnings=m?await q`SELECT reason,created_at FROM ap_community.moderation_log WHERE target_id=${m.id} AND action='warn' ORDER BY created_at DESC LIMIT 5`:[];
-   return json({member:m?{username:m.username,role:m.role,muted_until:m.muted_until}:null,grants:await grants(),warnings});
+   return json({member:publicMember(m),grants:await grants(),warnings});
   }
   if(post&&['register','login'].includes(a)){
+   if(prod&&a==='login'&&typeof b.username==='string'&&b.username.includes('@')){
+    if(b.username.length>254||typeof b.password!=='string'||!b.password||b.password.length>256||!await limit('auth-ip:'+ip,12,900))return json({error:'INVALID_CREDENTIALS'},400);
+    let result;try{result=await loginStaff(req,b.username.trim(),b.password,q);}catch(e){return json({error:e.status===429?'TRY_LATER':e.status===401||e.status===403?'INVALID_CREDENTIALS':'SERVICE_UNAVAILABLE'},e.status===429?429:e.status===401||e.status===403?401:503);}
+    if(!result)return json({error:'INVALID_CREDENTIALS'},401);if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;
+    const response=json({member:publicMember(result.member)});response.headers.append('Set-Cookie',result.cookie);response.headers.append('Set-Cookie',cookie());return response;
+   }
    if(!validUser(b.username)||!validPassword(b.password))return json({error:'INVALID_CREDENTIALS'},400);
    const username=b.username.toLowerCase();
    if(!await limit('auth-ip:'+ip,12,900)||!await limit('auth-user:'+username,6,900))return json({error:'TRY_LATER'},429);
@@ -60,10 +67,18 @@ export async function handler(req){
    else{member=(await q`SELECT id,username,password_hash,suspended FROM ap_community.members WHERE username=${username}`)[0];if(!member||member.suspended||!checkPassword(b.password,member.password_hash))return json({error:'INVALID_CREDENTIALS'},401);}
    if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;
    const t=newToken();await q`INSERT INTO ap_community.sessions(token_hash,member_id,expires_at) VALUES(${digest(t)},${member.id},now()+interval '12 hours')`;
-   return json({member:{username:member.username}},200,{'Set-Cookie':cookie(t,43200)});
+   const response=json({member:{username:member.username}},200,{'Set-Cookie':cookie(t,43200)});
+   if(prod)response.headers.append('Set-Cookie',await clearStaffSession(req));return response;
   }
-  if(post&&a==='logout'){if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;return json({ok:true},200,{'Set-Cookie':cookie()});}
-  if(!post&&a==='rooms'){const rows=await q`SELECT r.id,r.sport,r.home,r.away,r.starts_at,r.finished_at,r.source_kind,r.settlement_state,r.score_snapshot,count(a.id)::int AS articles FROM ap_community.rooms r JOIN ap_community.articles a ON a.room_id=r.id WHERE r.preview_fixture=${!prod} AND a.preview_fixture=${!prod} GROUP BY r.id ORDER BY r.starts_at DESC LIMIT 50`;return json({rooms:rows,sync:(await q`SELECT last_success,ledger_available FROM ap_community.sync_state WHERE id=1`)[0]});}
+  if(post&&a==='logout'){if(validToken(token))await q`DELETE FROM ap_community.sessions WHERE token_hash=${digest(token)}`;const response=json({ok:true},200,{'Set-Cookie':cookie()});if(prod){try{response.headers.append('Set-Cookie',await clearStaffSession(req))}catch{response.headers.append('Set-Cookie','__Host-ap-members=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');}}return response;}
+  if(prod&&post&&a==='link-member'){
+   if(!m?.staffSubject||m.linked||!validUser(b.username)||!validPassword(b.password))return json({error:'LINK_DENIED'},403);
+   if(!await limit('staff-link:'+m.id,5,900)||!await limit('auth-ip:'+ip,12,900))return json({error:'TRY_LATER'},429);
+   const target=(await q`SELECT id,password_hash,suspended FROM ap_community.members WHERE username=${b.username.toLowerCase()}`)[0];
+   if(!target||target.suspended||!checkPassword(b.password,target.password_hash))return json({error:'INVALID_CREDENTIALS'},401);
+   const result=(await q`SELECT ap_community.staff_link(${m.staffSubject},${target.id}::uuid) AS ok`)[0];return result?.ok?json({ok:true}):json({error:'LINK_DENIED'},409);
+  }
+  if(!post&&a==='rooms'){const rows=await q`WITH grouped AS (SELECT r.id,r.sport,r.home,r.away,r.starts_at,r.finished_at,r.source_kind,r.settlement_state,r.score_snapshot,count(a.id)::int AS articles,CASE WHEN r.settlement_state='verified' THEN 'settled' WHEN r.settlement_state='hold' OR r.finished_at IS NOT NULL OR r.score_snapshot->>'status'='final' THEN 'pending' WHEN r.starts_at>now() OR r.score_snapshot->>'status'='live' THEN 'active' ELSE 'pending' END AS bucket FROM ap_community.rooms r JOIN ap_community.articles a ON a.room_id=r.id WHERE r.preview_fixture=${!prod} AND a.preview_fixture=${!prod} GROUP BY r.id),ranked AS (SELECT grouped.*,row_number() OVER(PARTITION BY bucket ORDER BY CASE WHEN bucket='active' THEN starts_at END ASC,starts_at DESC,id) AS position FROM grouped) SELECT id,sport,home,away,starts_at,finished_at,source_kind,settlement_state,score_snapshot,articles FROM ranked WHERE position<=50 ORDER BY starts_at DESC`;return json({rooms:rows,sync:(await q`SELECT last_success,ledger_available FROM ap_community.sync_state WHERE id=1`)[0]});}
   if(!post&&a==='messages'){
    const id=url.searchParams.get('id');if(!roomId(id))return json({error:'INVALID_ROOM'},400);
    const room=(await q`SELECT id,finished_at,starts_at,source_kind,settlement_state FROM ap_community.rooms WHERE id=${id} AND preview_fixture=${!prod}`)[0];if(!room)return json({error:'NOT_FOUND'},404);
@@ -85,6 +100,7 @@ export async function handler(req){
    const row=(await q`SELECT body FROM ap_community.articles WHERE id=${id} AND preview_fixture=${!prod}`)[0];return json({...card(article),body:row.body});
   }
   if(!m)return json({error:'SIGN_IN_REQUIRED'},401);
+  if(prod&&post&&['report','moderate','message'].includes(a)&&!await finalizeStaff(q,m))return json({error:'LINK_CHANGED'},409);
   if(!post&&a==='bound-purchases'){return json({purchases:await q`SELECT * FROM ap_community.preview_bound_purchases(${digest(token)})`,testOnly:true});}
   if(post&&a==='bind-purchase-fixture'){
    if(process.env.AP_COMMUNITY_TEST_GRANTS!=='true'||!await limit('legacy-bind:'+m.id,8,3600))return json({error:'FORBIDDEN'},403);
@@ -124,7 +140,7 @@ export async function handler(req){
    if(m.role!=='moderator')return json({error:'FORBIDDEN'},403);
    if(typeof b.messageId!=='string'||!/^\d{1,18}$/.test(b.messageId)||!['warn','hide','mute','suspend'].includes(b.operation)||typeof b.reason!=='string'||b.reason.trim().length<1||b.reason.trim().length>200)return json({error:'INVALID_INPUT'},400);
    if(!await limit('moderate:'+m.id,30,3600))return json({error:'TRY_LATER'},429);
-   const rows=prod?await q`SELECT ap_community.production_moderate(${digest(token)},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`:await q`SELECT ap_community.preview_moderate(${digest(token)},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`;
+   const rows=prod&&m.staffSubject?await q`SELECT ap_community.staff_moderate(${m.staffSubject},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`:prod?await q`SELECT ap_community.production_moderate(${digest(token)},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`:await q`SELECT ap_community.preview_moderate(${digest(token)},${b.messageId}::bigint,${b.operation},${b.reason.trim()}) AS ok`;
    return rows[0]?.ok?json({ok:true}):json({error:'FORBIDDEN'},403);
   }
   if(post&&a==='message'){

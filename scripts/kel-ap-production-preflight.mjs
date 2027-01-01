@@ -1,5 +1,6 @@
 // Release gate: runs only in a production-targeted build; no checkout POST,
 // no merchant credential disclosure, no changes to public payment tables.
+import {migrateUnifiedAccounts} from '../arena-pulse/server/community-unified-migration.mjs';
 import {neon} from '@neondatabase/serverless';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {getEcpayConfig,createCheckMacValue,verifyCheckMacValue,merchantMatches} from '../api/_lib/ecpay.js';
@@ -14,6 +15,25 @@ async function run(){
  const q=neon(env.DATABASE_URL,{fetchOptions:{signal:AbortSignal.timeout(12000)}});
  const [schema]=await q`SELECT EXISTS(SELECT 1 FROM ap_community.production_marker WHERE id=1) AS member_ready,(SELECT count(*)::int FROM public.orders) AS orders,(SELECT count(*)::int FROM ap_billing.plans) AS plans,(SELECT count(*)::int FROM ap_community.rooms WHERE preview_fixture) AS fixtures`;
  ok(schema?.member_ready&&schema.plans===3&&schema.fixtures===0,'DATABASE_SCHEMA');
+ await migrateUnifiedAccounts(q);
+ // Transactionally prove provisioning is idempotent and linking preserves the existing member ID.
+ const bridgeSubject=digest('verify-staff:'+randomUUID()),bridgeName='staff_'+randomBytes(9).toString('hex'),existingName='verify_'+randomBytes(6).toString('hex'),bridgeHash=hashPassword(randomBytes(24).toString('base64url'));
+ const bridgeSQL=`DO $bridge$ DECLARE a uuid; b uuid; c uuid; BEGIN
+   a:=ap_community.staff_provision('${bridgeSubject}','${bridgeName}','${bridgeHash}');
+   IF a IS NULL OR a<>ap_community.staff_provision('${bridgeSubject}','${bridgeName}','${bridgeHash}') THEN RAISE EXCEPTION 'BRIDGE_IDEMPOTENCE'; END IF;
+   INSERT INTO ap_community.members(username,password_hash) VALUES('${existingName}','${bridgeHash}') RETURNING id INTO b;
+   IF NOT ap_community.staff_link('${bridgeSubject}',b) THEN RAISE EXCEPTION 'BRIDGE_LINK'; END IF;
+   SELECT member_id INTO c FROM ap_community.staff_links WHERE subject='${bridgeSubject}';
+   IF c<>b OR ap_community.staff_provision('${bridgeSubject}','${bridgeName}','${bridgeHash}')<>b THEN RAISE EXCEPTION 'BRIDGE_IDENTITY'; END IF;
+   IF ap_community.staff_link('${bridgeSubject}',a) THEN RAISE EXCEPTION 'BRIDGE_RELINK'; END IF;
+   IF ap_community.staff_finalize('${bridgeSubject}',a) OR NOT ap_community.staff_finalize('${bridgeSubject}',b) THEN RAISE EXCEPTION 'BRIDGE_FINALIZE'; END IF;
+   RAISE EXCEPTION 'AP_UNIFIED_ROLLBACK_OK';
+ END $bridge$;`;
+ let bridgeOK=false;try{await q.query(bridgeSQL)}catch(e){bridgeOK=e.message==='AP_UNIFIED_ROLLBACK_OK';}
+ ok(bridgeOK,'UNIFIED_ACCOUNT_TRANSACTION_CHECK');
+ const bridgeClean=(await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.staff_links WHERE subject=${bridgeSubject}) AND NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username IN (${bridgeName},${existingName})) AS clean`)[0];
+ ok(bridgeClean?.clean,'UNIFIED_ACCOUNT_TEST_CLEANUP');console.log('AP_UNIFIED_ACCOUNT_LINK_ROLLBACK_PASS');
+
  const rows=await q`SELECT o.merchant_trade_no,o.match_id,o.amount,o.ecpay_trade_no,o.raw_result,ap_billing.valid_legacy(o.merchant_trade_no,o.match_id,o.client_token_hash,false) AS eligible FROM public.orders o WHERE o.environment='production' AND o.status='paid' ORDER BY o.paid_at DESC`;
  ok(rows.length>0,'NO_EXISTING_PAID_ROWS');
  const valid=rows.filter(r=>r.eligible&&merchantMatches(r.raw_result,config.merchantId)&&verifyCheckMacValue(r.raw_result,config.hashKey,config.hashIV));

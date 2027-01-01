@@ -1,5 +1,6 @@
 // Candidate production-only routing. Production community auth/session store must be
 // provisioned independently; this path never accepts preview cookies or fixture IDs.
+import {resolveCommunityMember,finalizeStaff} from './community-unified-auth.mjs';
 import {neon} from '@neondatabase/serverless';
 import {getEcpayConfig} from '../../api/_lib/ecpay.js';
 import {config as analystConfig,adapter as analystAdapter,decodeSession} from './analyst-neon-adapter.mjs';
@@ -12,11 +13,8 @@ const COOKIE='__Host-ap-community';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const plain=(value,status=200)=>new Response(value,{status,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
 async function read(req,max){const reader=req.body?.getReader();if(!reader)throw Error('INVALID_INPUT');let n=0,parts=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error('INVALID_INPUT')}parts.push(value)}return Buffer.concat(parts,n).toString('utf8');}
-async function currentMember(req,q){
- const token=(req.headers.get('cookie')??'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);
- if(!validToken(token))return null;
- const r=(await q`SELECT m.id FROM ap_community.sessions s JOIN ap_community.members m ON m.id=s.member_id WHERE s.token_hash=${digest(token)} AND s.expires_at>now() AND NOT m.suspended`)[0];
- return r?{id:r.id,active:true,production:true}:null;
+async function currentMember(req,q,env){
+ const r=await resolveCommunityMember(req,q,env);return r?{id:r.id,active:true,production:true,staffSubject:r.staffSubject}:null;
 }
 export async function productionBillingRequest(req,env=process.env){
  const u=new URL(req.url),a=u.searchParams.get('action'),config=getEcpayConfig();
@@ -39,7 +37,7 @@ export async function productionBillingRequest(req,env=process.env){
    return r?.ok?json({ok:true}):json({error:'PRICE_CONFLICT'},409);
   }
   if(!productionCommunityConfig(env))return json({error:'NOT_FOUND'},404);
-  const mq=q,member=await currentMember(req,mq);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
+  const mq=q,member=await currentMember(req,mq,env);if(!member)return json({error:'SIGN_IN_REQUIRED'},401);
   if(req.method==='GET'&&a==='billing-history')return json({orders:await billing.history(member),activeUntil:await billing.activeUntil(member),recurring:false});
   if(req.method==='GET'&&a==='billing-catalog'){
    if(!await billing.activeUntil(member))return json({error:'LOCKED'},403);
@@ -56,6 +54,7 @@ export async function productionBillingRequest(req,env=process.env){
   }
   if(req.method!=='POST')return json({error:'NOT_FOUND'},404);
   const b=JSON.parse(await read(req,4096));if(!b||typeof b!=='object'||Array.isArray(b))return json({error:'INVALID_INPUT'},400);
+  if(['billing-claim','billing-checkout'].includes(a)&&!await finalizeStaff(q,member))return json({error:'LINK_CHANGED'},409);
   // Rate limit at the authenticated member boundary; no extra dependency.
   const key=digest('production-billing:'+member.id);
   const r=(await mq`INSERT INTO ap_community.rate_limits AS rl(key,window_start,attempts) VALUES(${key},now(),1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN rl.window_start<now()-interval '1 hour' THEN 1 ELSE rl.attempts+1 END,window_start=CASE WHEN rl.window_start<now()-interval '1 hour' THEN now() ELSE rl.window_start END RETURNING attempts`)[0];
