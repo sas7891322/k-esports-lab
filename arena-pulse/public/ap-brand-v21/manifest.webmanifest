@@ -1,0 +1,36 @@
+{
+  "name": "ARENA PULSE｜競技脈動",
+  "short_name": "競技脈動",
+  "id": "/ap-brand-v21/",
+  "start_url": "/#home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05091D",
+  "theme_color": "#101822",
+  "icons": [
+    {
+      "src": "/ap-brand-v21/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ap-brand-v21/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ap-brand-v21/maskable-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/ap-brand-v21/maskable-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
