@@ -100,12 +100,14 @@ async function run(){
    await req('logout','POST');
    console.log('AP_PREFLIGHT_ACTUAL_PRODUCTION_HANDLER_LOGIN_PASS');
   }finally{
-   await q.transaction([
-    q`DELETE FROM ap_community.sessions WHERE member_id IN(SELECT id FROM ap_community.members WHERE username=${username})`,
-    q`DELETE FROM ap_community.rate_limits WHERE key IN(${digest('auth-ip:'+ip)},${digest('auth-user:'+username)}) OR key IN(SELECT encode(sha256(convert_to('production-billing:'||id::text,'UTF8')),'hex') FROM ap_community.members WHERE username=${username})`,
-    q`DELETE FROM ap_community.members WHERE username=${username}`
-   ]);
+   const found=(await q`SELECT id FROM ap_community.members WHERE username=${username}`)[0];
+   if(found){
+    await q`DELETE FROM ap_community.sessions WHERE member_id=${found.id}::uuid`;
+    await q`DELETE FROM ap_community.rate_limits WHERE key IN(${digest('auth-ip:'+ip)},${digest('auth-user:'+username)},${digest('production-billing:'+found.id)})`;
+    await q`DELETE FROM ap_community.members WHERE id=${found.id}::uuid AND username=${username}`;
+   }
    ok((await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username=${username}) AS clean`)[0]?.clean,'HTTP_TEST_CLEANUP');
+   console.log('AP_PREFLIGHT_TEST_ACCOUNT_CLEANUP_PASS');
   }
  }
 
