@@ -1,7 +1,8 @@
-// Independent preview settlement: only cross-confirmed NBA finals from the existing
+// Independently verified settlement: only cross-confirmed NBA finals from the existing
 // validated BDL feed and the NBA's own scoreboard/season schedule. No display writes.
 import {fetchFeed,boundedJson} from '../public/nba-feed-core.mjs';
 import {loadCenterData} from '../public/analyst-center-data.mjs';
+import {analystDeploymentAllowed} from './analyst-deployment-scope.mjs';
 import {readSourceStability} from './analyst-source-stability.mjs';
 export const OFFICIAL_NBA_SCHEDULE='https://cdn.nba.com/static/json/staticData/scheduleLeagueV2_1.json';
 export const OFFICIAL_NBA_SCOREBOARD='https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json';
@@ -40,7 +41,7 @@ export function crosscheckedNba(data,feed,official,now,scoreboard){
  return {data:{...data,nba:{...data.nba,events:[...events.values()]}},confirmed,held};
 }
 // Do not equate redundant copies of BALLDONTLIE with independent leagues.
-// A two-path fallback is enabled only by the approved independent preview's server path.
+// Two-path fallback is restricted to the explicitly approved preview and KEL production scopes.
 export function validatedNbaConsensus(data,archive,rapid,official,scoreboard,now,{allowSameProviderConsensus=false}={}){
  const feeds=[archive,rapid].filter(Boolean),groups=[];
  if(official)groups.push(seasonGames(official));if(scoreboard)groups.push(dailyGames(scoreboard));
@@ -67,7 +68,7 @@ export function validatedNbaConsensus(data,archive,rapid,official,scoreboard,now
  }
  return {data:{...data,nba:{...data.nba,events:[...events.values()]}},confirmed,held,officialConfirmed,redundantConfirmed};
 }
-export const approvedNbaFallback=env=>env.AP_NBA_SAME_PROVIDER_CONSENSUS!=='false'&&env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='analyst-center-development';
+export const approvedNbaFallback=env=>env.AP_NBA_SAME_PROVIDER_CONSENSUS!=='false'&&(env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='analyst-center-development'&&env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab'||env.VERCEL_ENV==='production'&&analystDeploymentAllowed(env));
 export async function automaticSource({now,data=loadCenterData(),fetcher=fetch,env=process.env,readStability=readSourceStability}={}){
  const get=(url,max)=>fetcher(url,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>boundedJson(r,max));
  const [f,s,d,st]=await Promise.allSettled([fetchFeed({fetcher,now:Date.parse(now)}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCHEDULE,12*1024*1024)).then(v=>{seasonGames(v);return v}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCOREBOARD,2*1024*1024)).then(v=>{dailyGames(v);return v}),readStability({now,data,fetcher,footballKey:env.AP_FOOTBALL_DATA_TOKEN})]);

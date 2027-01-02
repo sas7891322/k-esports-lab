@@ -37,6 +37,28 @@ async function run(){
  const bridgeClean=(await q`SELECT NOT EXISTS(SELECT 1 FROM ap_community.staff_links WHERE subject=${bridgeSubject}) AND NOT EXISTS(SELECT 1 FROM ap_community.members WHERE username IN (${bridgeName},${existingName})) AS clean`)[0];
  ok(bridgeClean?.clean,'UNIFIED_ACCOUNT_TEST_CLEANUP');console.log('AP_UNIFIED_ACCOUNT_LINK_ROLLBACK_PASS');
  await migratePaidArticles(q);
+ // Repair catch-up uses the same narrow settlement RPCs and verified sources as
+ // the scheduled worker. No scores supplied by the build or payment-table writes.
+ {
+  const {automaticSource}=await import('../arena-pulse/server/analyst-auto-source.mjs');
+  const {directGateway}=await import('../arena-pulse/server/analyst-direct-gateway.mjs');
+  const {directAutoSettlementSync,directHistoryPage}=await import('../arena-pulse/server/analyst-direct-history.mjs');
+  const {loadCenterData}=await import('../arena-pulse/public/analyst-center-data.mjs');
+  const {settlePaidArticles}=await import('../arena-pulse/server/community-paid-publication.mjs');
+  const gateway=await directGateway(env),now=new Date().toISOString(),data=loadCenterData();
+  ok(!!gateway,'SETTLEMENT_GATEWAY_UNAVAILABLE');
+  const source=await automaticSource({env,now,data});let cursor=null,scanned=0,written=0,held=0;
+  for(let page=0;page<40;page++){
+   const result=await directAutoSettlementSync({gateway,body:{cursor},now,data,settlementData:source.data});
+   scanned+=result.scanned;written+=result.written;held+=result.held;cursor=result.next;if(!cursor)break;
+  }
+  ok(!cursor,'SETTLEMENT_PAGE_LIMIT');
+  const paid=await settlePaidArticles({env,now,data:source.data});
+  const audit=await directHistoryPage({gateway,now:new Date().toISOString(),data});
+  const latest=audit.rows.filter(r=>r.sport==='NBA').slice(0,20).map(r=>({date:r.match.date,id:r.match.id,state:r.settlement.state,reason:r.settlement.reason,score:r.finalScore,sequence:r.ledgerSequence}));
+  console.log('AP_PRODUCTION_SETTLEMENT_CATCHUP',JSON.stringify({scanned,written,held,source:source.source,confirmed:source.confirmed,paid,latest}));
+ }
+
  verifyPaidRanking();
  const paidHistory=await readPaidPerformance({q,now:new Date().toISOString()});
  ok(Array.isArray(paidHistory)&&paidHistory.every(r=>r.publicationKind==='paid'&&r.historyOnly&&!Object.hasOwn(r,'request')&&!Object.hasOwn(r,'title')),'PAID_RANK_PROJECTION');

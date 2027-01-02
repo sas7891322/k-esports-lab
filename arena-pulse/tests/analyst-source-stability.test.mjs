@@ -74,7 +74,9 @@ test('CPBL release metadata detects a revised same-tag archive without downloadi
  assert.equal((await read()).state,'same-tag-revision');
 });
 
-test('owner-approved same-provider fallback can never reach production or another branch',()=>{
+test('owner-approved same-provider fallback requires the exact production or independent preview scope',()=>{
  const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'analyst-center-development'};
  assert.equal(approvedNbaFallback(env),true);assert.equal(approvedNbaFallback({...env,VERCEL_ENV:'production'}),false);assert.equal(approvedNbaFallback({...env,VERCEL_GIT_COMMIT_REF:'main'}),false);assert.equal(approvedNbaFallback({...env,AP_NBA_SAME_PROVIDER_CONSENSUS:'false'}),false);
+ const prod={VERCEL_ENV:'production',VERCEL_GIT_COMMIT_REF:'main',VERCEL_GIT_REPO_OWNER:'sas7891322',VERCEL_GIT_REPO_SLUG:'k-esports-lab',AP_KEL_MIGRATION_ENABLED:'true',AP_KEL_PRODUCTION_APPROVED:'true',AP_MEMBER_ORIGIN:'https://k-esports-lab.vercel.app'};
+ assert.equal(approvedNbaFallback(prod),true);for(const bad of [{AP_KEL_PRODUCTION_APPROVED:'false'},{AP_KEL_MIGRATION_ENABLED:'false'},{AP_MEMBER_ORIGIN:'https://wrong.invalid'},{VERCEL_GIT_REPO_OWNER:'other'},{VERCEL_GIT_COMMIT_REF:'other'},{AP_NBA_SAME_PROVIDER_CONSENSUS:'false'}])assert.equal(approvedNbaFallback({...prod,...bad}),false);
 });
