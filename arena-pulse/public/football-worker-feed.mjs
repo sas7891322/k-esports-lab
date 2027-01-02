@@ -22,6 +22,11 @@ export function footballScope(scope,today=taipeiDate()){
  return null;
 }
 export function inFootballScope(m,o,range){return !!range&&((m.date>=range.from&&m.date<=range.to)||(o.date>=range.from&&o.date<=range.to))}
+// Worker and website can carry different reviewed revisions of a fixture. An old local-date bucket
+// must not invalidate unrelated verified results. Discard only the known displaced row; never ingest
+// a cross-scope score or relax the individual identity/kickoff/score validators.
+const displacedLocalBucket=(m,range)=>validFootballDate(m.sourceDate)&&m.sourceDate>=range.from&&m.sourceDate<=range.to;
+const scoped=(m,o,range,error)=>{if(inFootballScope(m,o,range))return true;if(displacedLocalBucket(m,range))return false;throw Error(error)};
 const stamp=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 export function checkFootballBoard(packet,scope,now=Date.now()){
  const today=taipeiDate(new Date(now)),range=footballScope(scope,today);
@@ -34,22 +39,22 @@ export function checkFootballBoard(packet,scope,now=Date.now()){
  const seen=new Set(),records=[];
  // A changed local OpenFootball revision may supersede a source observation.
  for(const o of packet.records){const m=footballDisplayById(o?.id);if(!m||seen.has(o.id))throw Error('FOOTBALL_BOARD_ID');seen.add(o.id);
-  if(!inFootballScope(m,o,range))throw Error('FOOTBALL_BOARD_SCOPE');
+  if(!scoped(m,o,range,'FOOTBALL_BOARD_SCOPE'))continue;
   const checked=validateSportScoreRecord(m,o,now);if(checked)records.push(checked);
  }
  const secondary=[],holds=[],seenSecond=new Set(),seenHold=new Set();
  if(packet.secondary!==undefined&&(!Array.isArray(packet.secondary)||packet.secondary.length>600)||packet.holds!==undefined&&(!Array.isArray(packet.holds)||packet.holds.length>600))throw Error('FOOTBALL_INTEGRITY_SIZE');
- for(const o of packet.secondary??[]){const m=footballDisplayById(o?.id);if(!m||seenSecond.has(o.id)||!inFootballScope(m,o,range))throw Error('FOOTBALL_SECONDARY_SCOPE');seenSecond.add(o.id);const v=validateFootballSecondary(m,o,now);if(v)secondary.push(v)}
+ for(const o of packet.secondary??[]){const m=footballDisplayById(o?.id);if(!m||seenSecond.has(o.id))throw Error('FOOTBALL_SECONDARY_SCOPE');seenSecond.add(o.id);if(!scoped(m,o,range,'FOOTBALL_SECONDARY_SCOPE'))continue;const v=validateFootballSecondary(m,o,now);if(v)secondary.push(v)}
  for(const h of packet.holds??[]){
   const m=footballDisplayById(h?.id),candidate=h?.candidate;
-  if(!m||seenHold.has(h.id)||candidate?.id!==h.id||!inFootballScope(m,candidate,range)||!['schedule-change','score-conflict','identity-conflict'].includes(h.kind)||!stamp(h.firstSeen)||Date.parse(h.firstSeen)>Date.parse(candidate.observedAt))throw Error('FOOTBALL_HOLD_INVALID');
-  seenHold.add(h.id);const v=validateSportScoreRecord(m,{...candidate,scheduleProof:'stable-provider'},now);
+  if(!m||seenHold.has(h.id)||candidate?.id!==h.id||!['schedule-change','score-conflict','identity-conflict'].includes(h.kind)||!stamp(h.firstSeen)||Date.parse(h.firstSeen)>Date.parse(candidate.observedAt))throw Error('FOOTBALL_HOLD_INVALID');
+  seenHold.add(h.id);if(!scoped(m,candidate,range,'FOOTBALL_HOLD_INVALID'))continue;const v=validateSportScoreRecord(m,{...candidate,scheduleProof:'stable-provider'},now);
   if(v){const {scheduleProof,...c}=v;holds.push({kind:h.kind,id:h.id,candidate:c,firstSeen:h.firstSeen})}
  }
  const openliga=[],seenLiga=new Set();
  if(packet.openliga!==undefined&&(!Array.isArray(packet.openliga)||packet.openliga.length>600))throw Error('OPENLIGA_PACKET');
  for(const o of packet.openliga??[]){
-  const m=footballDisplayById(o?.id);if(!m||seenLiga.has(o.id)||!inFootballScope(m,o,range))throw Error('OPENLIGA_SCOPE');seenLiga.add(o.id);
+  const m=footballDisplayById(o?.id);if(!m||seenLiga.has(o.id))throw Error('OPENLIGA_SCOPE');seenLiga.add(o.id);if(!scoped(m,o,range,'OPENLIGA_SCOPE'))continue;
   const valid=validateOpenLigaRecord(m,o,now);if(valid)openliga.push(valid);
  }
  const openligaStatus=Object.fromEntries(['pl','bl1'].map(k=>{const s=packet.openligaStatus?.[k];return [k,{checkedAt:stamp(s?.checkedAt)&&Date.parse(s.checkedAt)<=now+120000?s.checkedAt:null,state:['ok','error','starting'].includes(s?.state)?s.state:'starting'}]}));

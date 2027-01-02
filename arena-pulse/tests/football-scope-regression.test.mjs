@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {footballDisplayById} from '../public/football-snapshot.mjs';
+import {checkFootballBoard,acceptFootballBoard,footballBoardGames} from '../public/football-worker-feed.mjs';
+const scope='2027-01-02',now=Date.parse('2027-01-02T06:52:23.000Z');
+const m=footballDisplayById('of-2026-27-en-LEE-EVE');
+const final={id:m.id,providerId:'x7lm7phjdez3m2w',homeSlug:'leeds-united',awaySlug:'everton',competition:'english-premier-league',startAt:'2027-01-01T20:00:00.000Z',date:scope,time:'04:00',status:'final',homeScore:3,awayScore:1,progress:null,observedAt:'2027-01-01T21:55:04.791Z'};
+const backup={key:'pl',id:m.id,league:'英超',homeId:m.homeId,awayId:m.awayId,providerId:86714,providerHomeId:8792,providerAwayId:541,round:19,startAt:final.startAt,date:scope,time:'04:00',status:'final',homeScore:3,awayScore:1,observedAt:'2027-01-02T01:56:04.466Z',revision:null};
+const shifted={id:'of-2026-27-fr-ASM-NIC',providerId:'k82rekhgdolkrep',homeSlug:'as-monaco',awaySlug:'ogc-nice',competition:'french-ligue-1',startAt:'2027-01-02T20:00:00.000Z',date:'2027-01-03',time:'04:00',status:'scheduled',homeScore:null,awayScore:null,progress:null,observedAt:'2026-12-27T10:47:04.736Z'};
+const p={schema:'arena-football-board-v1',source:'SportScore',scope,from:scope,to:scope,generatedAt:new Date(now).toISOString(),lastPollAt:new Date(now).toISOString(),callsToday:707,savedFinals:74,state:'backoff',records:[final,shifted],openliga:[backup]};
+test('stale local-date bucket cannot suppress unrelated verified finals after site schedule revision',()=>{
+ assert.equal(footballDisplayById(shifted.id).sourceDate,scope);
+ assert.equal(footballDisplayById(shifted.id).date,'2027-01-03');
+ const checked=checkFootballBoard(p,scope,now);
+ assert.equal(checked.records.length,1);assert.equal(checked.openliga.length,1);
+ const maps=[new Map(),new Map(),new Map(),new Map()];acceptFootballBoard(checked,...maps);
+ const game=footballBoardGames(maps[0],{from:scope,to:scope},...maps.slice(1)).find(x=>x.id===m.id);
+ assert.equal(game.status,'final');assert.deepEqual([game.homeScore,game.awayScore],[3,1]);assert.equal(game.footballIntegrity.scoreState,'agreed');assert.equal(game.settlementAllowed,false);
+ assert.ok(!footballBoardGames(maps[0],{from:scope,to:scope},...maps.slice(1)).some(x=>x.id===shifted.id));
+ assert.throws(()=>checkFootballBoard({...p,records:[final,shifted,shifted]},scope,now));
+ assert.throws(()=>checkFootballBoard({...p,records:[final,{...shifted,id:'not-known'}]},scope,now));
+});
