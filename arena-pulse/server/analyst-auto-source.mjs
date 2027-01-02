@@ -1,3 +1,4 @@
+import {extendedSettlementPreview} from './analyst-extended-settlement-candidate.mjs';
 // Independently verified settlement: only cross-confirmed NBA finals from the existing
 // validated BDL feed and the NBA's own scoreboard/season schedule. No display writes.
 import {fetchFeed,boundedJson} from '../public/nba-feed-core.mjs';
@@ -69,16 +70,18 @@ export function validatedNbaConsensus(data,archive,rapid,official,scoreboard,now
  return {data:{...data,nba:{...data.nba,events:[...events.values()]}},confirmed,held,officialConfirmed,redundantConfirmed};
 }
 export const approvedNbaFallback=env=>env.AP_NBA_SAME_PROVIDER_CONSENSUS!=='false'&&(env.VERCEL_ENV==='preview'&&env.VERCEL_GIT_COMMIT_REF==='analyst-center-development'&&env.VERCEL_GIT_REPO_SLUG!=='k-esports-lab'||env.VERCEL_ENV==='production'&&analystDeploymentAllowed(env));
-export async function automaticSource({now,data=loadCenterData(),fetcher=fetch,env=process.env,readStability=readSourceStability}={}){
+export async function automaticSource({now,data=loadCenterData(),fetcher=fetch,env=process.env,readStability=readSourceStability,extendedPublications=[]}={}){
  const get=(url,max)=>fetcher(url,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)}).then(r=>boundedJson(r,max));
- const [f,s,d,st]=await Promise.allSettled([fetchFeed({fetcher,now:Date.parse(now)}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCHEDULE,12*1024*1024)).then(v=>{seasonGames(v);return v}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCOREBOARD,2*1024*1024)).then(v=>{dailyGames(v);return v}),readStability({now,data,fetcher,footballKey:env.AP_FOOTBALL_DATA_TOKEN})]);
+ const [f,s,d,st]=await Promise.allSettled([fetchFeed({fetcher,now:Date.parse(now)}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCHEDULE,12*1024*1024)).then(v=>{seasonGames(v);return v}),Promise.resolve().then(()=>get(OFFICIAL_NBA_SCOREBOARD,2*1024*1024)).then(v=>{dailyGames(v);return v}),readStability({now,data,fetcher,footballKey:env.AP_FOOTBALL_DATA_TOKEN,allowSportScoreConsensus:env.AP_FOOTBALL_SPORTSCORE_CONSENSUS==='true'&&analystDeploymentAllowed(env)})]);
  const checks={feed:f.status==='fulfilled'?'available':'unavailable',officialSchedule:s.status==='fulfilled'?'available':'unavailable',officialScoreboard:d.status==='fulfilled'?'available':'unavailable',...(st.status==='fulfilled'?st.value.checks:{otherSports:'unavailable'})};
  const v=st.status==='fulfilled'?st.value:{data,rapid:null,confirmed:0,held:0};
  let result={data:v.data,confirmed:0,held:0,officialConfirmed:0,redundantConfirmed:0};
  try{result=validatedNbaConsensus(v.data,f.status==='fulfilled'?f.value:null,v.rapid,s.status==='fulfilled'?s.value:null,d.status==='fulfilled'?d.value:null,now,{allowSameProviderConsensus:approvedNbaFallback(env)});}catch{console.warn('analyst settlement NBA consistency failed');}
  // A missing provider never hides the archived reviewed data, or blocks unrelated sports.
  const source=result.officialConfirmed?'crosschecked':result.redundantConfirmed?'bdl-two-paths':v.confirmed?'football-crosschecked':'reviewed-archive-only';
- const summary={...checks,nbaEligibleFinals:result.confirmed,nbaHeld:result.held,nbaOfficial:result.officialConfirmed,nbaRedundant:result.redundantConfirmed,footballEligibleFinals:v.confirmed};
+ let extendedPreview=[];
+ try{extendedPreview=extendedSettlementPreview(extendedPublications,v.extendedEvidence,now);}catch{console.warn('extended settlement candidate validation failed');}
+ const summary={...checks,extendedCandidateCount:extendedPreview.filter(x=>x.state==='candidate').length,extendedHeldCount:extendedPreview.filter(x=>x.state==='review').length,nbaEligibleFinals:result.confirmed,nbaHeld:result.held,nbaOfficial:result.officialConfirmed,nbaRedundant:result.redundantConfirmed,footballEligibleFinals:v.confirmed};
  console.info('analyst result source health',summary);
  return {...result,confirmed:result.confirmed+v.confirmed,held:result.held+v.held,source,checks:summary};
 }

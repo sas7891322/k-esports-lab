@@ -2,6 +2,7 @@
 // no provider key in replies, no changes to the current scoreboard workers.
 import {fetchRapidFeed} from '../public/nba-rapid-feed.mjs';
 import {readFootballBoard} from '../public/football-worker-feed.mjs';
+import {validateSportScoreRecord} from '../public/football-sportscore.mjs';
 import {readMlbFeed,readMlbDay} from '../public/baseball-live-core.mjs';
 import {assertCpblPacket} from '../public/baseball-cpbl-source.mjs';
 import {cpblSourcePacket} from '../public/baseball-cpbl-source-data.mjs';
@@ -77,7 +78,7 @@ export async function readFootballData({key,now,events,fetcher=fetch}){
  const res=await fetcher(url.toString(),{method:'GET',headers:{'X-Auth-Token':key},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)});
  return footballDataFinals(await boundedJson(res,2*1024*1024),events,now);
 }
-export function automaticFootball(data,packets,fd,now){
+export function automaticFootball(data,packets,fd,now,{allowSportScoreConsensus=false}={}){
  if(!Array.isArray(data?.football?.events))return {data,confirmed:0,held:0};
  const byId=new Map(data.football.events.map(e=>[e.id,e]));
  const evidence=new Map(),blocked=new Set(),suspect=new Map(),nonFinal=new Map();
@@ -92,11 +93,18 @@ export function automaticFootball(data,packets,fd,now){
   if(!old||r.observedAt>old.observedAt)e.set(provider,r);
  }
  for(const p of packets){
-  // SportScore's existing contract is display-only, not a result authorization.
-  // It can block suspicious mismatches, NEVER supply a positive settlement vote.
+  // SportScore remains display-only unless explicitly authorized for derived analytics.
+  // Even then, an exact final can contribute only ONE vote alongside another provider.
   for(const h of p.holds??[])blocked.add(h.id);
   for(const r of p.records??[]){
-   if(r.status==='final'){const old=suspect.get(r.id);if(old&&(!same(old,r)||iso(old.startAt)!==iso(r.startAt)))blocked.add(r.id);suspect.set(r.id,r);}
+   if(r.status==='final'){
+    const old=suspect.get(r.id);if(old&&(!same(old,r)||iso(old.startAt)!==iso(r.startAt)))blocked.add(r.id);suspect.set(r.id,r);
+    const m=byId.get(r.id);
+    if(allowSportScoreConsensus&&m?.kickoffChecked===true&&m.startAt&&iso(m.startAt)===iso(r.startAt)){
+     const checked=validateSportScoreRecord(m,r,Date.parse(now));
+     if(checked&&checked.status==='final'&&iso(checked.observedAt)>iso(m.startAt)&&iso(checked.observedAt)<=now)add({...checked,league:m.league,homeId:m.homeId,awayId:m.awayId},'sportscore');
+    }
+   }
    else if(['live','postponed','cancelled','suspended','abandoned'].includes(r.status)&&iso(r.observedAt)&&iso(r.observedAt)<=now){const old=nonFinal.get(r.id);if(!old||iso(old.observedAt)<iso(r.observedAt))nonFinal.set(r.id,r);}
   }
   for(const r of p.secondary??[])if(score(r.homeScore)&&score(r.awayScore))add(r,'openfootball');
@@ -117,7 +125,7 @@ export function automaticFootball(data,packets,fd,now){
  return {data:{...data,football:{...data.football,events:[...byId.values()]}},confirmed,held};
 }
 const success=x=>x.status==='fulfilled';
-export async function readSourceStability({now,data,fetcher=fetch,footballKey=null}){
+export async function readSourceStability({now,data,fetcher=fetch,footballKey=null,allowSportScoreConsensus=false}){
  const n=Date.parse(now),today=taipeiDate(new Date(n));
  const tasks=[
   fetchRapidFeed({fetcher,now:n,allowStale:true}),readFootballBoard('recent',fetcher,n),readFootballBoard(today,fetcher,n),
@@ -138,11 +146,13 @@ export async function readSourceStability({now,data,fetcher=fetch,footballKey=nu
  const cpblVerified=cpbl&&cpblFull?cpblArchiveAgreement(cpbl,cpblFull,now):[];
  const baseball=baseballReadiness({now});
  let lolEvidence={matched:[],qualified:[],mapCount:0},lolSchedule={summary:{saved:0,confirmed:0,leagues:[]}};try{lolEvidence=lolSeriesEvidence(l??lolSeriesSnapshot,lolArchive,now);lolSchedule=lolAnalysisReadiness(l??lolSeriesSnapshot,now);}catch{}
- const p=automaticFootball(data,packets,success(fd)?fd.value:null,now);
+ const p=automaticFootball(data,packets,success(fd)?fd.value:null,now,{allowSportScoreConsensus});
  return {data:p.data,rapid:success(rapid)?rapid.value:null,confirmed:p.confirmed,held:p.held,
+  // Server-only candidate evidence; never included in the public scores response or stored in the ledger.
+  extendedEvidence:{baseball:{MLB:mlbVerified,CPBL:cpblVerified},lolPacket:l??lolSeriesSnapshot,lolArchive},
   checks:{
    nbaRapid:{available:success(rapid),observedAt:success(rapid)?rapid.value.observedAt:null,ageMs:success(rapid)?age(n,rapid.value.observedAt):null},
-   football:{recent:success(recent),today:success(current),footballData:!footballKey?'unconfigured':success(fd)?'available':'unavailable',openfootballFinals:packets.flatMap(p=>p.secondary??[]).filter(r=>score(r.homeScore)&&score(r.awayScore)).length,openligaFinals:packets.flatMap(p=>p.openliga??[]).filter(r=>r.status==='final').length,eligibleFinals:p.confirmed,held:p.held},
+   football:{recent:success(recent),today:success(current),sportScoreConsensus:allowSportScoreConsensus,footballData:!footballKey?'unconfigured':success(fd)?'available':'unavailable',openfootballFinals:packets.flatMap(p=>p.secondary??[]).filter(r=>score(r.homeScore)&&score(r.awayScore)).length,openligaFinals:packets.flatMap(p=>p.openliga??[]).filter(r=>r.status==='final').length,eligibleFinals:p.confirmed,held:p.held},
    mlb:{available:!!m,observedAt:m?.observedAt??mlbArchive?.observedAt??null,finals:(m?.games??mlbArchive?.games??[]).filter(g=>g.status==='final'&&!g.revision).length,matchedArchiveFinals:mlbVerified.length,announced:baseball.summary.MLB.announced,kickoffKnown:baseball.summary.MLB.kickoffKnown,publicationReady:0,settlement:'publication-not-enabled'},
    cpbl:{available:!!cpbl&&!!cpblFull,release:cpbl?.release??null,observedAt:cpbl?.observedAt??null,finals:cpblFull?.rows?.length??0,matchedArchiveFinals:cpblVerified.length,announced:baseball.summary.CPBL.announced,kickoffKnown:baseball.summary.CPBL.kickoffKnown,publicationReady:0,latestRelease:success(release)?release.value.tag:null,releaseStatus:success(release)?release.value.state:'unavailable',settlement:'historical-release-only'},
    lol:{available:!!l?.nativeAvailable?.results,observedAt:l?.nativePublication?.results??lolSeriesSnapshot.sourceResultsModified,finals:[...(l??lolSeriesSnapshot).matches,...((l??lolSeriesSnapshot).archivedFinals??[])].filter(g=>g.status==='final').length,independentMapConfirmed:lolEvidence.qualified.length,mapAgreement:lolEvidence.matched.length,archivedMaps:lolEvidence.mapCount,scheduled:lolSchedule.summary.saved,sourceCheckedSchedule:lolSchedule.summary.confirmed,scheduleLeagues:lolSchedule.summary.leagues,publicationReady:0,settlement:'publication-not-enabled'}
